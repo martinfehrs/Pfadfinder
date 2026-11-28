@@ -62,14 +62,9 @@ jobs:
       run: echo "PATH=$(dirname "$(command -v clang-tidy)"):$PATH" >> "$GITHUB_ENV"
 
     # conan install läuft automatisch über conan_provider.cmake beim ersten find_package()
-    # macOS: Homebrew-LLVM hat kein c++-Binary, daher Compiler explizit setzen
-    # (LLVM steht durch den PATH-Schritt oben vorne, sonst würde /usr/bin/clang++ gewinnen)
-    - name: Configure CMake (macOS)
-      if: runner.os == 'macOS'
-      run: cmake --preset=conan-release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
-
+    # macOS: das Preset macos-llvm in CMakePresets.json setzt clang/clang++ (LLVM 22
+    # steht durch den PATH-Schritt oben vorne, apple-clang hat keine Modulunterstützung)
     - name: Configure CMake
-      if: runner.os != 'macOS'
       run: cmake --preset=conan-release
 
     - name: Build
