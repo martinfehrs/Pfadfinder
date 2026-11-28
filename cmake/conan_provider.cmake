@@ -516,66 +516,85 @@ function(conan_install)
     set_property(GLOBAL PROPERTY CONAN_INSTALL_SUCCESS TRUE)
 
     # Local patch (not in upstream conan-io/cmake-conan): add the bin folders
-    # of build-context packages (tool_requires) to CMAKE_PROGRAM_PATH, so that
+    # of the root recipe's direct tool_requires to CMAKE_PROGRAM_PATH, so that
     # find_program() (e.g. CMake's FindDoxygen module) can locate conan-provided
     # tools. Upstream only wires find_package(), not find_program().
-    # Ob ein Paket ueberhaupt ein Binärverzeichnis braucht, steht im Graph an
-    # package_type: nur "application" und "build-scripts" liefern ausführbare
-    # Programme, Bibliotheken (static-library, header-library, ...) nicht.
+    # Nur direkte tool_requires (Kanten an Knoten 0 mit build=true und
+    # direct=true), damit transitive Build-Tools (z. B. m4/flex) keine
+    # System-Werkzeuge überschatten. Ob ein Paket ueberhaupt ein
+    # Binärverzeichnis braucht, steht im Graph an package_type: nur
+    # "application" und "build-scripts" liefern ausführbare Programme,
+    # Bibliotheken (static-library, header-library, ...) nicht.
     # Die Verzeichnisse selbst kommen aus cpp_info.root.bindirs (im Install-JSON
     # absolute Pfade; relative werden an package_folder gehängt).
-    string(JSON _conan_nodes_count LENGTH "${conan_stdout}" graph nodes)
-    math(EXPR _conan_nodes_last "${_conan_nodes_count} - 1")
     set(_conan_tool_bin_dirs "")
-    foreach(_conan_i RANGE 0 ${_conan_nodes_last})
-        string(JSON _conan_node_id MEMBER "${conan_stdout}" graph nodes ${_conan_i})
-        # GET on a missing member is a fatal error, so check the serialized
-        # node for the key first
-        string(JSON _conan_node GET "${conan_stdout}" graph nodes "${_conan_node_id}")
-        string(FIND "${_conan_node}" "\"ref\"" _conan_has_ref)
-        string(FIND "${_conan_node}" "\"context\"" _conan_has_context)
-        string(FIND "${_conan_node}" "\"package_type\"" _conan_has_package_type)
-        string(FIND "${_conan_node}" "\"package_folder\"" _conan_has_pkg_folder)
-        string(FIND "${_conan_node}" "\"bindirs\"" _conan_has_birs)
-        if(NOT _conan_has_ref EQUAL -1 AND NOT _conan_has_context EQUAL -1
-                AND NOT _conan_has_package_type EQUAL -1
-                AND NOT _conan_has_pkg_folder EQUAL -1 AND NOT _conan_has_birs EQUAL -1)
-            string(JSON _conan_node_context GET "${conan_stdout}" graph nodes "${_conan_node_id}" context)
-            string(JSON _conan_node_package_type GET "${conan_stdout}" graph nodes "${_conan_node_id}" package_type)
-            string(JSON _conan_node_pkg_folder GET "${conan_stdout}" graph nodes "${_conan_node_id}" package_folder)
-            if(_conan_node_context STREQUAL "build"
-                    AND _conan_node_package_type MATCHES "^(application|build-scripts)$"
-                    AND NOT "${_conan_node_pkg_folder}" STREQUAL "")
-                string(JSON _conan_birs GET "${conan_stdout}" graph nodes "${_conan_node_id}" cpp_info root bindirs)
-                if(NOT "${_conan_birs}" STREQUAL "" AND NOT "${_conan_birs}" STREQUAL "null")
-                    string(JSON _conan_birs_count LENGTH "${_conan_birs}")
-                    math(EXPR _conan_birs_last "${_conan_birs_count} - 1")
-                    foreach(_conan_j RANGE 0 ${_conan_birs_last})
-                        string(JSON _conan_bir GET "${_conan_birs}" ${_conan_j})
-                        if(NOT IS_ABSOLUTE "${_conan_bir}")
-                            set(_conan_bir "${_conan_node_pkg_folder}/${_conan_bir}")
+    string(JSON _conan_root GET "${conan_stdout}" graph nodes 0)
+    string(FIND "${_conan_root}" "\"dependencies\"" _conan_has_deps)
+    if(NOT _conan_has_deps EQUAL -1)
+        string(JSON _conan_deps_count LENGTH "${conan_stdout}" graph nodes 0 dependencies)
+        math(EXPR _conan_deps_last "${_conan_deps_count} - 1")
+        foreach(_conan_i RANGE 0 ${_conan_deps_last})
+            string(JSON _conan_dep_id MEMBER "${conan_stdout}" graph nodes 0 dependencies ${_conan_i})
+            # GET on a missing member is a fatal error, so check the serialized
+            # edge for the key first
+            string(JSON _conan_dep_edge GET "${conan_stdout}" graph nodes 0 dependencies "${_conan_dep_id}")
+            string(FIND "${_conan_dep_edge}" "\"build\"" _conan_edge_has_build)
+            string(FIND "${_conan_dep_edge}" "\"direct\"" _conan_edge_has_direct)
+            if(NOT _conan_edge_has_build EQUAL -1 AND NOT _conan_edge_has_direct EQUAL -1)
+                string(JSON _conan_dep_build GET "${conan_stdout}" graph nodes 0 dependencies "${_conan_dep_id}" build)
+                string(JSON _conan_dep_direct GET "${conan_stdout}" graph nodes 0 dependencies "${_conan_dep_id}" direct)
+                # JSON-Booleans kommen als ON/OFF (oder true/false) zurück
+                if((_conan_dep_build STREQUAL "ON" OR _conan_dep_build STREQUAL "true")
+                        AND (_conan_dep_direct STREQUAL "ON" OR _conan_dep_direct STREQUAL "true"))
+                    string(JSON _conan_node GET "${conan_stdout}" graph nodes "${_conan_dep_id}")
+                    string(FIND "${_conan_node}" "\"package_type\"" _conan_has_package_type)
+                    string(FIND "${_conan_node}" "\"package_folder\"" _conan_has_pkg_folder)
+                    string(FIND "${_conan_node}" "\"bindirs\"" _conan_has_birs)
+                    if(NOT _conan_has_package_type EQUAL -1 AND NOT _conan_has_pkg_folder EQUAL -1
+                            AND NOT _conan_has_birs EQUAL -1)
+                        string(JSON _conan_node_package_type GET "${conan_stdout}" graph nodes "${_conan_dep_id}" package_type)
+                        string(JSON _conan_node_pkg_folder GET "${conan_stdout}" graph nodes "${_conan_dep_id}" package_folder)
+                        if(_conan_node_package_type MATCHES "^(application|build-scripts)$"
+                                AND NOT "${_conan_node_pkg_folder}" STREQUAL "")
+                            string(JSON _conan_birs GET "${conan_stdout}" graph nodes "${_conan_dep_id}" cpp_info root bindirs)
+                            if(NOT "${_conan_birs}" STREQUAL "" AND NOT "${_conan_birs}" STREQUAL "null")
+                                string(JSON _conan_birs_count LENGTH "${_conan_birs}")
+                                math(EXPR _conan_birs_last "${_conan_birs_count} - 1")
+                                foreach(_conan_j RANGE 0 ${_conan_birs_last})
+                                    string(JSON _conan_bir GET "${_conan_birs}" ${_conan_j})
+                                    if(NOT IS_ABSOLUTE "${_conan_bir}")
+                                        set(_conan_bir "${_conan_node_pkg_folder}/${_conan_bir}")
+                                    endif()
+                                    if(EXISTS "${_conan_bir}")
+                                        list(APPEND _conan_tool_bin_dirs "${_conan_bir}")
+                                    endif()
+                                endforeach()
+                                unset(_conan_birs_count)
+                                unset(_conan_birs_last)
+                            endif()
+                            unset(_conan_birs)
                         endif()
-                        if(EXISTS "${_conan_bir}")
-                            list(APPEND _conan_tool_bin_dirs "${_conan_bir}")
-                        endif()
-                    endforeach()
-                    unset(_conan_birs_count)
-                    unset(_conan_birs_last)
+                        unset(_conan_node_package_type)
+                        unset(_conan_node_pkg_folder)
+                    endif()
+                    unset(_conan_node)
+                    unset(_conan_has_package_type)
+                    unset(_conan_has_pkg_folder)
+                    unset(_conan_has_birs)
                 endif()
-                unset(_conan_birs)
-                unset(_conan_node_pkg_folder)
+                unset(_conan_dep_build)
+                unset(_conan_dep_direct)
             endif()
-            unset(_conan_node_context)
-            unset(_conan_node_package_type)
-        endif()
-        unset(_conan_node)
-        unset(_conan_node_id)
-        unset(_conan_has_ref)
-        unset(_conan_has_context)
-        unset(_conan_has_package_type)
-        unset(_conan_has_pkg_folder)
-        unset(_conan_has_birs)
-    endforeach()
+            unset(_conan_dep_edge)
+            unset(_conan_dep_id)
+            unset(_conan_edge_has_build)
+            unset(_conan_edge_has_direct)
+        endforeach()
+        unset(_conan_deps_count)
+        unset(_conan_deps_last)
+    endif()
+    unset(_conan_root)
+    unset(_conan_has_deps)
     if(_conan_tool_bin_dirs)
         list(REMOVE_DUPLICATES _conan_tool_bin_dirs)
         # Cache-Variable: in allen Directory-Scopes sichtbar (find_program liest
@@ -590,8 +609,6 @@ function(conan_install)
         message(STATUS "CMake-Conan: CMAKE_PROGRAM_PATH += ${_conan_tool_bin_dirs}")
         unset(_conan_program_path)
     endif()
-    unset(_conan_nodes_count)
-    unset(_conan_nodes_last)
     unset(_conan_tool_bin_dirs)
 
 endfunction()
