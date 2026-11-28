@@ -21,7 +21,7 @@
             }
         },
         {
-            "name": "conan",
+            "name": "conan-release",
             "displayName": "Conan-Abhängigkeiten über conan_provider.cmake (Ninja, Release)",
             "inherits": "base"
         },
@@ -46,8 +46,8 @@
     ],
     "buildPresets": [
         {
-            "name": "conan",
-            "configurePreset": "conan"
+            "name": "conan-release",
+            "configurePreset": "conan-release"
         },
         {
             "name": "conan-tidy",
@@ -60,8 +60,8 @@
     ],
     "testPresets": [
         {
-            "name": "conan",
-            "configurePreset": "conan"
+            "name": "conan-release",
+            "configurePreset": "conan-release"
         },
         {
             "name": "conan-debug",

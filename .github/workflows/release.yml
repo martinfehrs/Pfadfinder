@@ -66,17 +66,17 @@ jobs:
     # (LLVM steht durch den PATH-Schritt oben vorne, sonst würde /usr/bin/clang++ gewinnen)
     - name: Configure CMake (macOS)
       if: runner.os == 'macOS'
-      run: cmake --preset=conan -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
+      run: cmake --preset=conan-release -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 
     - name: Configure CMake
       if: runner.os != 'macOS'
-      run: cmake --preset=conan
+      run: cmake --preset=conan-release
 
     - name: Build
-      run: cmake --build --preset=conan
+      run: cmake --build --preset=conan-release
 
     - name: Test
-      run: ctest --preset=conan -V
+      run: ctest --preset=conan-release -V
 
     - name: Install
       run: cmake --install ${{ steps.strings.outputs.build-output-dir }} --prefix install --config Release

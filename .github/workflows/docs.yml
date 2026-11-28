@@ -32,10 +32,10 @@ jobs:
       # conan install und das Default-Profil (conan profile detect) laufen
       # automatisch über conan_provider.cmake beim ersten find_package()
       - name: Configure CMake
-        run: cmake --preset=conan
+        run: cmake --preset=conan-release
 
       - name: Generate docs
-        run: cmake --build --preset=conan --target docs
+        run: cmake --build --preset=conan-release --target docs
 
       - name: Prepare deployment artifact
         run: |
