@@ -33,6 +33,15 @@
                 "CONAN_HOST_PROFILE": "${sourceDir}/profiles/clang-tidy",
                 "CONAN_INSTALL_ARGS": "--build=missing;-s:b;compiler.cppstd=20;-o=docs=False"
             }
+        },
+        {
+            "name": "conan-debug",
+            "displayName": "Debug-Build (eigenes Build-Verzeichnis build-debug)",
+            "inherits": "base",
+            "binaryDir": "${sourceDir}/build-debug",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug"
+            }
         }
     ],
     "buildPresets": [
@@ -43,12 +52,20 @@
         {
             "name": "conan-tidy",
             "configurePreset": "conan-tidy"
+        },
+        {
+            "name": "conan-debug",
+            "configurePreset": "conan-debug"
         }
     ],
     "testPresets": [
         {
             "name": "conan",
             "configurePreset": "conan"
+        },
+        {
+            "name": "conan-debug",
+            "configurePreset": "conan-debug"
         }
     ]
 }
