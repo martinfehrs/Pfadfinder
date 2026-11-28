@@ -519,6 +519,9 @@ function(conan_install)
     # of build-context packages (tool_requires) to CMAKE_PROGRAM_PATH, so that
     # find_program() (e.g. CMake's FindDoxygen module) can locate conan-provided
     # tools. Upstream only wires find_package(), not find_program().
+    # Ob ein Paket ueberhaupt ein Binärverzeichnis braucht, steht im Graph an
+    # package_type: nur "application" und "build-scripts" liefern ausführbare
+    # Programme, Bibliotheken (static-library, header-library, ...) nicht.
     string(JSON _conan_nodes_count LENGTH "${conan_stdout}" graph nodes)
     math(EXPR _conan_nodes_last "${_conan_nodes_count} - 1")
     set(_conan_tool_bin_dirs "")
@@ -528,11 +531,15 @@ function(conan_install)
         # node for the key first
         string(JSON _conan_node GET "${conan_stdout}" graph nodes "${_conan_node_id}")
         string(FIND "${_conan_node}" "\"context\"" _conan_has_context)
+        string(FIND "${_conan_node}" "\"package_type\"" _conan_has_package_type)
         string(FIND "${_conan_node}" "\"package_folder\"" _conan_has_pkg_folder)
-        if(NOT _conan_has_context EQUAL -1 AND NOT _conan_has_pkg_folder EQUAL -1)
+        if(NOT _conan_has_context EQUAL -1 AND NOT _conan_has_package_type EQUAL -1
+                AND NOT _conan_has_pkg_folder EQUAL -1)
             string(JSON _conan_node_context GET "${conan_stdout}" graph nodes "${_conan_node_id}" context)
+            string(JSON _conan_node_package_type GET "${conan_stdout}" graph nodes "${_conan_node_id}" package_type)
             string(JSON _conan_node_pkg_folder GET "${conan_stdout}" graph nodes "${_conan_node_id}" package_folder)
             if(_conan_node_context STREQUAL "build"
+                    AND _conan_node_package_type MATCHES "^(application|build-scripts)$"
                     AND NOT "${_conan_node_pkg_folder}" STREQUAL ""
                     AND EXISTS "${_conan_node_pkg_folder}/bin")
                 list(APPEND _conan_tool_bin_dirs "${_conan_node_pkg_folder}/bin")
