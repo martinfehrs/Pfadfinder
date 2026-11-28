@@ -522,6 +522,8 @@ function(conan_install)
     # Ob ein Paket ueberhaupt ein Binärverzeichnis braucht, steht im Graph an
     # package_type: nur "application" und "build-scripts" liefern ausführbare
     # Programme, Bibliotheken (static-library, header-library, ...) nicht.
+    # Die Verzeichnisse selbst kommen aus cpp_info.root.bindirs (im Install-JSON
+    # absolute Pfade; relative werden an package_folder gehängt).
     string(JSON _conan_nodes_count LENGTH "${conan_stdout}" graph nodes)
     math(EXPR _conan_nodes_last "${_conan_nodes_count} - 1")
     set(_conan_tool_bin_dirs "")
@@ -530,21 +532,49 @@ function(conan_install)
         # GET on a missing member is a fatal error, so check the serialized
         # node for the key first
         string(JSON _conan_node GET "${conan_stdout}" graph nodes "${_conan_node_id}")
+        string(FIND "${_conan_node}" "\"ref\"" _conan_has_ref)
         string(FIND "${_conan_node}" "\"context\"" _conan_has_context)
         string(FIND "${_conan_node}" "\"package_type\"" _conan_has_package_type)
         string(FIND "${_conan_node}" "\"package_folder\"" _conan_has_pkg_folder)
-        if(NOT _conan_has_context EQUAL -1 AND NOT _conan_has_package_type EQUAL -1
-                AND NOT _conan_has_pkg_folder EQUAL -1)
+        string(FIND "${_conan_node}" "\"bindirs\"" _conan_has_birs)
+        if(NOT _conan_has_ref EQUAL -1 AND NOT _conan_has_context EQUAL -1
+                AND NOT _conan_has_package_type EQUAL -1
+                AND NOT _conan_has_pkg_folder EQUAL -1 AND NOT _conan_has_birs EQUAL -1)
             string(JSON _conan_node_context GET "${conan_stdout}" graph nodes "${_conan_node_id}" context)
             string(JSON _conan_node_package_type GET "${conan_stdout}" graph nodes "${_conan_node_id}" package_type)
             string(JSON _conan_node_pkg_folder GET "${conan_stdout}" graph nodes "${_conan_node_id}" package_folder)
             if(_conan_node_context STREQUAL "build"
                     AND _conan_node_package_type MATCHES "^(application|build-scripts)$"
-                    AND NOT "${_conan_node_pkg_folder}" STREQUAL ""
-                    AND EXISTS "${_conan_node_pkg_folder}/bin")
-                list(APPEND _conan_tool_bin_dirs "${_conan_node_pkg_folder}/bin")
+                    AND NOT "${_conan_node_pkg_folder}" STREQUAL "")
+                string(JSON _conan_birs GET "${conan_stdout}" graph nodes "${_conan_node_id}" cpp_info root bindirs)
+                if(NOT "${_conan_birs}" STREQUAL "" AND NOT "${_conan_birs}" STREQUAL "null")
+                    string(JSON _conan_birs_count LENGTH "${_conan_birs}")
+                    math(EXPR _conan_birs_last "${_conan_birs_count} - 1")
+                    foreach(_conan_j RANGE 0 ${_conan_birs_last})
+                        string(JSON _conan_bir GET "${_conan_birs}" ${_conan_j})
+                        if(NOT IS_ABSOLUTE "${_conan_bir}")
+                            set(_conan_bir "${_conan_node_pkg_folder}/${_conan_bir}")
+                        endif()
+                        if(EXISTS "${_conan_bir}")
+                            list(APPEND _conan_tool_bin_dirs "${_conan_bir}")
+                        endif()
+                    endforeach()
+                    unset(_conan_birs_count)
+                    unset(_conan_birs_last)
+                endif()
+                unset(_conan_birs)
+                unset(_conan_node_pkg_folder)
             endif()
+            unset(_conan_node_context)
+            unset(_conan_node_package_type)
         endif()
+        unset(_conan_node)
+        unset(_conan_node_id)
+        unset(_conan_has_ref)
+        unset(_conan_has_context)
+        unset(_conan_has_package_type)
+        unset(_conan_has_pkg_folder)
+        unset(_conan_has_birs)
     endforeach()
     if(_conan_tool_bin_dirs)
         list(REMOVE_DUPLICATES _conan_tool_bin_dirs)
