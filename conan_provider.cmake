@@ -515,6 +515,48 @@ function(conan_install)
     # success
     set_property(GLOBAL PROPERTY CONAN_INSTALL_SUCCESS TRUE)
 
+    # Local patch (not in upstream conan-io/cmake-conan): add the bin folders
+    # of build-context packages (tool_requires) to CMAKE_PROGRAM_PATH, so that
+    # find_program() (e.g. CMake's FindDoxygen module) can locate conan-provided
+    # tools. Upstream only wires find_package(), not find_program().
+    string(JSON _conan_nodes_count LENGTH "${conan_stdout}" graph nodes)
+    math(EXPR _conan_nodes_last "${_conan_nodes_count} - 1")
+    set(_conan_tool_bin_dirs "")
+    foreach(_conan_i RANGE 0 ${_conan_nodes_last})
+        string(JSON _conan_node_id MEMBER "${conan_stdout}" graph nodes ${_conan_i})
+        # GET on a missing member is a fatal error, so check the serialized
+        # node for the key first
+        string(JSON _conan_node GET "${conan_stdout}" graph nodes "${_conan_node_id}")
+        string(FIND "${_conan_node}" "\"context\"" _conan_has_context)
+        string(FIND "${_conan_node}" "\"package_folder\"" _conan_has_pkg_folder)
+        if(NOT _conan_has_context EQUAL -1 AND NOT _conan_has_pkg_folder EQUAL -1)
+            string(JSON _conan_node_context GET "${conan_stdout}" graph nodes "${_conan_node_id}" context)
+            string(JSON _conan_node_pkg_folder GET "${conan_stdout}" graph nodes "${_conan_node_id}" package_folder)
+            if(_conan_node_context STREQUAL "build"
+                    AND NOT "${_conan_node_pkg_folder}" STREQUAL ""
+                    AND EXISTS "${_conan_node_pkg_folder}/bin")
+                list(APPEND _conan_tool_bin_dirs "${_conan_node_pkg_folder}/bin")
+            endif()
+        endif()
+    endforeach()
+    if(_conan_tool_bin_dirs)
+        list(REMOVE_DUPLICATES _conan_tool_bin_dirs)
+        # Cache-Variable: in allen Directory-Scopes sichtbar (find_program liest
+        # die Variable, die Directory-Property allein würde nicht reichen)
+        set(_conan_program_path "$CACHE{CMAKE_PROGRAM_PATH}")
+        list(APPEND _conan_program_path ${_conan_tool_bin_dirs})
+        list(REMOVE_DUPLICATES _conan_program_path)
+        set(CMAKE_PROGRAM_PATH "${_conan_program_path}" CACHE INTERNAL
+            "Program search path (conan_provider: tool_requires bin dirs)" FORCE)
+        set_property(DIRECTORY ${CMAKE_SOURCE_DIR} APPEND PROPERTY CMAKE_PROGRAM_PATH ${_conan_tool_bin_dirs})
+        set_property(DIRECTORY APPEND PROPERTY CMAKE_PROGRAM_PATH ${_conan_tool_bin_dirs})
+        message(STATUS "CMake-Conan: CMAKE_PROGRAM_PATH += ${_conan_tool_bin_dirs}")
+        unset(_conan_program_path)
+    endif()
+    unset(_conan_nodes_count)
+    unset(_conan_nodes_last)
+    unset(_conan_tool_bin_dirs)
+
 endfunction()
 
 
