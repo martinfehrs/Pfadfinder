@@ -128,59 +128,47 @@ Using an instance of the `pfadfinder::application_environment` class, you get ac
 
 - C++20
 - CMake 3.28 or higher
+- Ninja (in PATH)
 - Compiler with C++ module support (GCC 15, Clang 19, MSVC 19.40+)
 
 ## Build
 
-First, create Conan profile:
+Dependencies are installed automatically by `cmake/conan_provider.cmake` on the first `find_package()` — an explicit `conan install` (and `conan profile detect`) is not needed.
 
-```bash
-conan profile detect --force
-```
-
-Then install dependencies and build the project:
-
-### On macOS with Clang:
+### On macOS with LLVM Clang:
 
 **Note:** Apple Clang currently does not have sufficient C++ module support. Therefore, LLVM Clang is used.
 
-First, install LLVM:
-
 ```bash
 brew install llvm@22
-```
-
-Then set environment variables:
-
-```bash
-LLVM_PREFIX=$(brew --prefix llvm@22)
-export CC=$LLVM_PREFIX/bin/clang
-export CXX=$LLVM_PREFIX/bin/clang++
-export PATH="$LLVM_PREFIX/bin:$PATH"
-```
-
-Then run Conan and CMake:
-
-```bash
-conan install . --build=missing -s:a compiler=clang -s:a compiler.version=22 -s:a compiler.libcxx=libc++ -s:a compiler.cppstd=20 -s:a build_type=Release -c tools.cmake.cmaketoolchain:generator="Ninja"
+export PATH="$(brew --prefix llvm@22)/bin:$PATH"
 cmake --preset=conan-release
 cmake --build --preset=conan-release
 ```
+
+The preset automatically sets `clang`/`clang++` from the PATH (i.e. LLVM 22) as the compiler via `cmake/darwin_llvm.cmake`.
 
 ### On Linux:
 
 ```bash
-conan install . --build=missing -s:a compiler.cppstd=20 -s:a build_type=Release -c tools.cmake.cmaketoolchain:generator="Ninja"
 cmake --preset=conan-release
 cmake --build --preset=conan-release
 ```
 
-### On Windows with Visual Studio 2022:
+### On Windows:
+
+CMake finds `cl` automatically when started from a Developer Command Prompt.
 
 ```bash
-conan install . --build=missing -s:a compiler.cppstd=20 -c tools.cmake.cmaketoolchain:generator="Visual Studio 17 2022"
-cmake --preset=conan-default
+cmake --preset=conan-release
 cmake --build --preset=conan-release
+```
+
+### Debug build:
+
+```bash
+cmake --preset=conan-debug
+cmake --build --preset=conan-debug
 ```
 
 ## Usage examples

@@ -127,59 +127,47 @@ Zugriff auf folgende Betriebssystemabhängigen Pfade und deren Unterpfade.
 
 - C++20
 - CMake 3.28 oder höher
+- Ninja (im PATH)
 - Compiler mit C++-Modul-Unterstützung (GCC 15, Clang 19, MSVC 19.40+)
 
 ## Erstellung
 
-Zuerst das Conan-Profil erstellen:
+Die Abhängigkeiten installiert `cmake/conan_provider.cmake` automatisch beim ersten `find_package()` — ein explizites `conan install` (und `conan profile detect`) ist nicht nötig.
 
-```bash
-conan profile detect --force
-```
-
-Dann die Abhängigkeiten installieren und das Projekt bauen:
-
-### Unter MacOS mit Clang:
+### Unter macOS mit LLVM Clang:
 
 **Hinweis:** Apple Clang unterstützt aktuell keine ausreichende C++-Modulunterstützung. Daher wird LLVM Clang verwendet.
 
-Zuerst LLVM installieren:
-
 ```bash
 brew install llvm@22
-```
-
-Dann die Umgebungsvariablen setzen:
-
-```bash
-LLVM_PREFIX=$(brew --prefix llvm@22)
-export CC=$LLVM_PREFIX/bin/clang
-export CXX=$LLVM_PREFIX/bin/clang++
-export PATH="$LLVM_PREFIX/bin:$PATH"
-```
-
-Dann Conan und CMake ausführen:
-
-```bash
-conan install . --build=missing -s:a compiler=clang -s:a compiler.version=22 -s:a compiler.libcxx=libc++ -s:a compiler.cppstd=20 -s:a build_type=Release -c tools.cmake.cmaketoolchain:generator="Ninja"
+export PATH="$(brew --prefix llvm@22)/bin:$PATH"
 cmake --preset=conan-release
 cmake --build --preset=conan-release
 ```
+
+Das Preset setzt über `cmake/darwin_llvm.cmake` automatisch `clang`/`clang++` aus dem PATH (also LLVM 22) als Compiler.
 
 ### Unter Linux:
 
 ```bash
-conan install . --build=missing -s:a compiler.cppstd=20 -s:a build_type=Release -c tools.cmake.cmaketoolchain:generator="Ninja"
 cmake --preset=conan-release
 cmake --build --preset=conan-release
 ```
 
-### Unter Windows mit Visual Studio 2022:
+### Unter Windows:
+
+CMake findet `cl` automatisch, wenn es aus einer Developer-Eingabeaufforderung gestartet wird.
 
 ```bash
-conan install . --build=missing -s:a compiler.cppstd=20 -c tools.cmake.cmaketoolchain:generator="Visual Studio 17 2022"
-cmake --preset=conan-default
+cmake --preset=conan-release
 cmake --build --preset=conan-release
+```
+
+### Debug-Build:
+
+```bash
+cmake --preset=conan-debug
+cmake --build --preset=conan-debug
 ```
 
 ## Verwendungsbeispiele
