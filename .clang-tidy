@@ -4,4 +4,5 @@ Checks:
   - cppcoreguidelines-avoid-non-const-global-variables
   - cppcoreguidelines-no-malloc
   - cppcoreguidelines-macro-usage
+  - cppcoreguidelines-use-enum-class
 ...
