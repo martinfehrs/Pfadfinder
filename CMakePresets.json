@@ -14,14 +14,14 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
                 "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
-                "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/conan_provider.cmake",
+                "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/conan_provider.cmake;${sourceDir}/cmake/darwin_llvm.cmake",
                 "CONAN_HOST_PROFILE": "${sourceDir}/profiles/build",
                 "CONAN_BUILD_PROFILE": "default",
                 "CONAN_INSTALL_ARGS": "--build=missing;-s:b;compiler.cppstd=20"
             }
         },
         {
-            "name": "conan",
+            "name": "conan-release",
             "displayName": "Conan-Abhängigkeiten über conan_provider.cmake (Ninja, Release)",
             "inherits": "base"
         },
@@ -46,8 +46,8 @@
     ],
     "buildPresets": [
         {
-            "name": "conan",
-            "configurePreset": "conan"
+            "name": "conan-release",
+            "configurePreset": "conan-release"
         },
         {
             "name": "conan-tidy",
@@ -60,8 +60,8 @@
     ],
     "testPresets": [
         {
-            "name": "conan",
-            "configurePreset": "conan"
+            "name": "conan-release",
+            "configurePreset": "conan-release"
         },
         {
             "name": "conan-debug",
