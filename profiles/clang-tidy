@@ -2,8 +2,10 @@
 os={{ detect_api.detect_os() }}
 arch={{ detect_api.detect_arch() }}
 build_type=Release
-compiler=clang
-compiler.version=22
+{# Compiler-Version aus dem clang im PATH erkennen statt fest zu pinnen #}
+{% set detected_compiler, detected_version, _ = detect_api.detect_clang_compiler("clang") %}
+compiler={{ detected_compiler }}
+compiler.version={{ detected_version.major }}
 compiler.cppstd=20
 # libstdc++11 (neuer ABI): ohne CMakeToolchain kompiliert clang++ die Tests mit
 # dem Default-ABI, conan muss Catch2 passend bauen (libstdc++ wäre alter ABI)

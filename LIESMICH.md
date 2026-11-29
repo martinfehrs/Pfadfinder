@@ -139,8 +139,8 @@ Die Abhängigkeiten installiert `cmake/conan_provider.cmake` automatisch beim er
 **Hinweis:** Apple Clang unterstützt aktuell keine ausreichende C++-Modulunterstützung. Daher wird LLVM Clang verwendet.
 
 ```bash
-brew install llvm@22
-export PATH="$(brew --prefix llvm@22)/bin:$PATH"
+brew install llvm
+export PATH="$(brew --prefix llvm)/bin:$PATH"
 cmake --preset=conan-release
 cmake --build --preset=conan-release
 ```
