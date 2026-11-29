@@ -1,3 +1,7 @@
 ---
-Checks: '-*,cppcoreguidelines-avoid-non-const-global-variables,cppcoreguidelines-no-malloc'
+Checks:
+  - '-*'
+  - cppcoreguidelines-avoid-non-const-global-variables
+  - cppcoreguidelines-no-malloc
+  - cppcoreguidelines-macro-usage
 ...
