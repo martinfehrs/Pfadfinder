@@ -140,8 +140,8 @@ Dependencies are installed automatically by `cmake/conan_provider.cmake` on the 
 **Note:** Apple Clang currently does not have sufficient C++ module support. Therefore, LLVM Clang is used.
 
 ```bash
-brew install llvm@22
-export PATH="$(brew --prefix llvm@22)/bin:$PATH"
+brew install llvm
+export PATH="$(brew --prefix llvm)/bin:$PATH"
 cmake --preset=conan-release
 cmake --build --preset=conan-release
 ```

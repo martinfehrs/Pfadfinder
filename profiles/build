@@ -2,8 +2,10 @@ include(default)
 
 [settings]
 {% if detect_api.detect_os() == "Macos" %}
-compiler=clang
-compiler.version=22
+{# Compiler-Version aus dem clang im PATH erkennen statt fest zu pinnen #}
+{% set detected_compiler, detected_version, _ = detect_api.detect_clang_compiler("clang") %}
+compiler={{ detected_compiler }}
+compiler.version={{ detected_version.major }}
 compiler.libcxx=libc++
 {% endif %}
 compiler.cppstd=20
