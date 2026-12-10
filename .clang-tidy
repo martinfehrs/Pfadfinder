@@ -9,4 +9,5 @@ Checks:
   - cppcoreguidelines-pro-type-static-cast-downcast
   - cppcoreguidelines-pro-type-const-cast
   - cppcoreguidelines-pro-type-cstyle-cast
+  - cppcoreguidelines-pro-type-vararg
 ...
