@@ -9,6 +9,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <span>
 #include <string>
 
 namespace fs = std::filesystem;
@@ -88,14 +89,16 @@ void filter_file(const fs::path& input_path, const fs::path& output_path)
 
 int main(int argc, char* argv[])
 {
-    if (argc != 3)
+    const std::span<char*> args{argv, static_cast<std::size_t>(argc)};
+
+    if (args.size() != 3)
     {
         std::cerr << "Usage: filter_comments <input_directory> <output_directory>" << std::endl;
         return 1;
     }
-    
-    fs::path input_dir = argv[1];
-    fs::path output_dir = argv[2];
+
+    fs::path input_dir = args[1];
+    fs::path output_dir = args[2];
     
     if (!fs::exists(input_dir) || !fs::is_directory(input_dir))
     {
