@@ -8,4 +8,5 @@ Checks:
   - cppcoreguidelines-pro-bounds-array-to-pointer-decay
   - cppcoreguidelines-pro-type-static-cast-downcast
   - cppcoreguidelines-pro-type-const-cast
+  - cppcoreguidelines-pro-type-cstyle-cast
 ...
