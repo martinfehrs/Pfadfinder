@@ -10,4 +10,5 @@ Checks:
   - cppcoreguidelines-pro-type-const-cast
   - cppcoreguidelines-pro-type-cstyle-cast
   - cppcoreguidelines-pro-type-vararg
+  - cppcoreguidelines-pro-type-union-access
 ...
