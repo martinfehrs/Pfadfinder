@@ -73,12 +73,13 @@ namespace pfadfinder
         char path[PATH_MAX]{};
         uint32_t size = sizeof(path);
 
-        if (_NSGetExecutablePath(path, &size) != 0)
+        // C-API erwartet Zeiger: expliziter Cast statt implizitem Array-Zerfall
+        if (_NSGetExecutablePath(static_cast<char*>(path), &size) != 0)
             return std::nullopt;
 
         char real_path[PATH_MAX]{};
 
-        if (realpath(path, real_path) == nullptr)
+        if (realpath(static_cast<char*>(path), static_cast<char*>(real_path)) == nullptr)
             return std::nullopt;
 
         return fs::path{ real_path };

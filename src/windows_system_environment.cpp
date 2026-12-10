@@ -24,7 +24,8 @@ namespace pfadfinder
     {
         wchar_t path[MAX_PATH]{};
 
-        if (GetModuleFileNameW(nullptr, path, MAX_PATH) == 0)
+        // C-API erwartet Zeiger: expliziter Cast statt implizitem Array-Zerfall
+        if (GetModuleFileNameW(nullptr, static_cast<wchar_t*>(path), MAX_PATH) == 0)
             return std::nullopt;
 
         return fs::path{ path };
