@@ -7,4 +7,5 @@ Checks:
   - cppcoreguidelines-use-enum-class
   - cppcoreguidelines-pro-bounds-array-to-pointer-decay
   - cppcoreguidelines-pro-type-static-cast-downcast
+  - cppcoreguidelines-pro-type-const-cast
 ...
