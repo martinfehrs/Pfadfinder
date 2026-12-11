@@ -15,4 +15,5 @@ Checks:
   - cppcoreguidelines-prefer-member-initializer
   - cppcoreguidelines-pro-bounds-pointer-arithmetic
   - cppcoreguidelines-virtual-class-destructor
+  - cppcoreguidelines-use-default-member-init
 ...
