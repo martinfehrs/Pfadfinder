@@ -16,4 +16,5 @@ Checks:
   - cppcoreguidelines-pro-bounds-pointer-arithmetic
   - cppcoreguidelines-virtual-class-destructor
   - cppcoreguidelines-use-default-member-init
+  - cppcoreguidelines-special-member-functions
 ...
