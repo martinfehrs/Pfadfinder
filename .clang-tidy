@@ -17,4 +17,5 @@ Checks:
   - cppcoreguidelines-virtual-class-destructor
   - cppcoreguidelines-use-default-member-init
   - cppcoreguidelines-special-member-functions
+  - cppcoreguidelines-noexcept-swap
 ...
