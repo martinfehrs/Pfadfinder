@@ -19,4 +19,5 @@ Checks:
   - cppcoreguidelines-special-member-functions
   - cppcoreguidelines-noexcept-swap
   - cppcoreguidelines-noexcept-destructor
+  - cppcoreguidelines-noexcept-move-operations
 ...
