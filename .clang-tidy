@@ -18,4 +18,5 @@ Checks:
   - cppcoreguidelines-use-default-member-init
   - cppcoreguidelines-special-member-functions
   - cppcoreguidelines-noexcept-swap
+  - cppcoreguidelines-noexcept-destructor
 ...
