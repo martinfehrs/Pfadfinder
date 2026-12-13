@@ -24,4 +24,5 @@ Checks:
   - cppcoreguidelines-explicit-virtual-functions
   - cppcoreguidelines-missing-std-forward
   - cppcoreguidelines-pro-type-reinterpret-cast
+  - cppcoreguidelines-slicing
 ...
