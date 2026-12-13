@@ -20,4 +20,5 @@ Checks:
   - cppcoreguidelines-noexcept-swap
   - cppcoreguidelines-noexcept-destructor
   - cppcoreguidelines-noexcept-move-operations
+  - cppcoreguidelines-avoid-goto
 ...
