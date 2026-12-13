@@ -21,4 +21,5 @@ Checks:
   - cppcoreguidelines-noexcept-destructor
   - cppcoreguidelines-noexcept-move-operations
   - cppcoreguidelines-avoid-goto
+  - cppcoreguidelines-explicit-virtual-functions
 ...
