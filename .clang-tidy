@@ -27,4 +27,5 @@ Checks:
   - cppcoreguidelines-slicing
   - cppcoreguidelines-narrowing-conversions
   - cppcoreguidelines-avoid-do-while
+  - cppcoreguidelines-rvalue-reference-param-not-moved
 ...
