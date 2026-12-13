@@ -25,4 +25,5 @@ Checks:
   - cppcoreguidelines-missing-std-forward
   - cppcoreguidelines-pro-type-reinterpret-cast
   - cppcoreguidelines-slicing
+  - cppcoreguidelines-narrowing-conversions
 ...
