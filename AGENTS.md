@@ -10,11 +10,11 @@
 
 ## Conan und CMake
 - Vor jedem `conan`- oder `cmake`-Aufruf muss `LD_LIBRARY_PATH` geleert werden (`unset LD_LIBRARY_PATH`), damit die systemeigenen Bibliotheken verwendet werden und nicht die der VS-Code-Erweiterung kollidieren.
-- Standard-Build-Ablauf für Conan-Projekte:
+- Standard-Build-Ablauf: Die Abhängigkeiten installiert `cmake/conan_provider.cmake` automatisch beim
+  ersten `find_package()` — ein explizites `conan install` (und `conan profile detect`) ist nicht nötig.
 
   **Release:**
   ```bash
-  unset LD_LIBRARY_PATH && conan install . --build=missing -s:a compiler.cppstd=20 -s:a build_type=Release -c tools.cmake.cmaketoolchain:generator="Ninja"
   unset LD_LIBRARY_PATH && cmake --preset=conan-release
   unset LD_LIBRARY_PATH && cmake --build --preset=conan-release
   unset LD_LIBRARY_PATH && cmake --build --preset=conan-release --target test
@@ -22,7 +22,6 @@
 
   **Debug:**
   ```bash
-  unset LD_LIBRARY_PATH && conan install . --build=missing -s:a compiler.cppstd=20 -s:a build_type=Debug -c tools.cmake.cmaketoolchain:generator="Ninja"
   unset LD_LIBRARY_PATH && cmake --preset=conan-debug
   unset LD_LIBRARY_PATH && cmake --build --preset=conan-debug
   unset LD_LIBRARY_PATH && cmake --build --preset=conan-debug --target test
