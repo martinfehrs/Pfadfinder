@@ -35,16 +35,16 @@
 - **Keine Rückfragen**: Frage nicht nach Erlaubnis für Push oder Pull-Request-Erstellung.
 
 ### Git-Automatisierung
-- **Vollautomatischer Ablauf**: Führe folgende Schritte ohne Nachfrage aus:
+**Vollautomatischer Ablauf**: Führe folgende Schritte ohne Nachfrage aus:
   1. Aktualisiere main mittels pull
   2. Erstelle einen Feature-Zweig mit beschreibendem Namen (z. B. `feature/kurze-beschreibung`)
   3. Führe die Änderungen durch und committe mit deutscher Nachricht
   4. Pushe den Feature-Zweig auf GitHub
   5. Rebase den Feature-Zweig auf den neuesten main, damit die Basis des Pull-Requests stimmt
-  6. Erstelle einen Pull-Request, falls noch keiner existiert
+  6. Erstelle einen Pull-Request, falls noch keiner existiert. Solange ein Pull-Request offen ist, darf kein
+     weiterer angelegt werden — es kann aber bereits mit einer anderen Aufgabe auf einem separaten
+     Feature-Zweig begonnen werden.
   7. Warte auf CI-Ergebnisse und behebe Fehler automatisch
-- Solange ein Pull-Request noch offen ist, darf kein weiterer Pull-Request angelegt werden.
-  Es kann aber bereits mit einer anderen Aufgabe auf einem separaten Feature-Zweig begonnen werden.
 
 ## C++
 - Alle C++-Dateien (.cpp, .h, .hpp, .cppm) müssen UTF-8-kodiert sein (ohne BOM).
