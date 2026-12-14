@@ -35,7 +35,7 @@
 - **Keine Rückfragen**: Frage nicht nach Erlaubnis für Push oder Pull-Request-Erstellung.
 
 ### Git-Automatisierung
-- **Vollautomatischer Ablauf**: Führe folgende Schritte ohne Nachfrage aus:
+**Vollautomatischer Ablauf**: Führe folgende Schritte ohne Nachfrage aus:
   1. Aktualisiere main mittels pull
   2. Erstelle einen Feature-Zweig mit beschreibendem Namen (z. B. `feature/kurze-beschreibung`)
   3. Führe die Änderungen durch und committe mit deutscher Nachricht
