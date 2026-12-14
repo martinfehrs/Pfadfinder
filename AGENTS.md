@@ -39,14 +39,12 @@
   1. Aktualisiere main mittels pull
   2. Erstelle einen Feature-Zweig mit beschreibendem Namen (z. B. `feature/kurze-beschreibung`)
   3. Führe die Änderungen durch und committe mit deutscher Nachricht
-  4. Rebase den Feature-Zweig auf den neuesten main
-  5. Pushe den Feature-Zweig auf GitHub
+  4. Pushe den Feature-Zweig auf GitHub
+  5. Rebase den Feature-Zweig auf den neuesten main, damit die Basis des Pull-Requests stimmt
   6. Erstelle einen Pull-Request, falls noch keiner existiert
   7. Warte auf CI-Ergebnisse und behebe Fehler automatisch
 - Solange ein Pull-Request noch offen ist, darf kein weiterer Pull-Request angelegt werden.
   Es kann aber bereits mit einer anderen Aufgabe auf einem separaten Feature-Zweig begonnen werden.
-  Vor dem Anlegen des nächsten Pull-Requests muss ein rebase auf den neuesten main erfolgen,
-  damit die Basis des Pull-Requests stimmt.
 
 ## C++
 - Alle C++-Dateien (.cpp, .h, .hpp, .cppm) müssen UTF-8-kodiert sein (ohne BOM).
