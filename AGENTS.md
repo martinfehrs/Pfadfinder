@@ -44,7 +44,8 @@
   6. Erstelle einen Pull-Request, falls noch keiner existiert. Solange ein Pull-Request offen ist, darf kein
      weiterer angelegt werden — es kann aber bereits mit einer anderen Aufgabe auf einem separaten
      Feature-Zweig begonnen werden.
-  7. Warte auf CI-Ergebnisse und behebe Fehler automatisch
+  7. Warte nicht blockierend auf CI-Ergebnisse (kein sleep in der Antwort). Prüfe den CI-Status
+     beim nächsten Lebenszeichen oder über einen Cron-Timer und behebe Fehler automatisch.
 
 ## C++
 - Alle C++-Dateien (.cpp, .h, .hpp, .cppm) müssen UTF-8-kodiert sein (ohne BOM).
