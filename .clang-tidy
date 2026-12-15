@@ -29,4 +29,5 @@ Checks:
   - cppcoreguidelines-avoid-do-while
   - cppcoreguidelines-rvalue-reference-param-not-moved
   - cppcoreguidelines-interfaces-global-init
+  - cppcoreguidelines-pro-bounds-constant-array-index
 ...
