@@ -9,6 +9,7 @@ module;
 #include <array>
 #include <cstddef>
 #include <filesystem>
+#include <iterator>
 #include <stdexcept>
 #include <utility>
 
@@ -79,13 +80,13 @@ namespace pfadfinder
         /** @brief Gibt einen konstanten Iterator auf das Ende (Element hinter dem letzten) zurück. */
         const_iterator end() const noexcept
         {
-            return elements.data() + count;
+            return std::next(elements.data(), static_cast<std::ptrdiff_t>(count));
         }
 
         /** @brief Gibt einen konstanten Iterator auf das Ende zurück. */
         const_iterator cend() const noexcept
         {
-            return elements.data() + count;
+            return std::next(elements.data(), static_cast<std::ptrdiff_t>(count));
         }
 
     private:
