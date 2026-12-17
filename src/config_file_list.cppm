@@ -7,10 +7,10 @@
 module;
 
 #include <array>
+#include <cassert>
 #include <cstddef>
 #include <filesystem>
 #include <iterator>
-#include <stdexcept>
 #include <utility>
 
 export module pfadfinder:config_file_list;
@@ -95,25 +95,25 @@ namespace pfadfinder
 
         /**
          * @brief Hängt einen Pfad an das Ende der Liste an.
-         * @throws std::length_error Wenn bereits 2 Pfade enthalten sind.
          * @note Privat: nur application_environment darf diese Methode aufrufen.
+         *        Ein Aufruf bei voller Liste ist ein interner Programmierfehler
+         *        und wird per assert abgefangen (keine Exception).
          */
         void push_back(const fs::path& path)
         {
-            if (count == capacity())
-                throw std::length_error{ "config_file_list capacity exceeded" };
+            assert(count < capacity());
             elements[count++] = path;
         }
 
         /**
          * @brief Hängt einen Pfad per Move an das Ende der Liste an.
-         * @throws std::length_error Wenn bereits 2 Pfade enthalten sind.
          * @note Privat: nur application_environment darf diese Methode aufrufen.
+         *        Ein Aufruf bei voller Liste ist ein interner Programmierfehler
+         *        und wird per assert abgefangen (keine Exception).
          */
         void push_back(fs::path&& path)
         {
-            if (count == capacity())
-                throw std::length_error{ "config_file_list capacity exceeded" };
+            assert(count < capacity());
             elements[count++] = std::move(path);
         }
 
