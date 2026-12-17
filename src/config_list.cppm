@@ -21,11 +21,11 @@ namespace pfadfinder
 {
 
     /**
-     * @brief Hält bis zu zwei Konfigurationsdatei-Pfade auf dem Stack.
+     * @brief Hält bis zu zwei Konfigurationsdatei-Pfade auf dem Stapel.
      *
      * Die Klasse kapselt das Ergebnis von application_environment::config_files().
-     * Alle Elemente liegen im Objekt selbst, eine Heap-Allokation durch den Container
-     * findet nicht statt.
+     * Alle Elemente liegen im Objekt selbst; der Behälter alloziert keinen
+     * dynamischen Speicher.
      *
      * @note push_back ist privat und darf ausschließlich von application_environment
      * aufgerufen werden. Es gibt keine weiteren Schreibfunktionalitäten; der
@@ -97,7 +97,7 @@ namespace pfadfinder
          * @brief Hängt einen Pfad an das Ende der Liste an.
          * @note Privat: nur application_environment darf diese Methode aufrufen.
          *        Ein Aufruf bei voller Liste ist ein interner Programmierfehler
-         *        und wird per assert abgefangen (keine Exception).
+         *        und wird per assert abgefangen (keine Ausnahme).
          */
         void push_back(const fs::path& path)
         {
@@ -109,7 +109,7 @@ namespace pfadfinder
          * @brief Hängt einen Pfad per Move an das Ende der Liste an.
          * @note Privat: nur application_environment darf diese Methode aufrufen.
          *        Ein Aufruf bei voller Liste ist ein interner Programmierfehler
-         *        und wird per assert abgefangen (keine Exception).
+         *        und wird per assert abgefangen (keine Ausnahme).
          */
         void push_back(fs::path&& path)
         {

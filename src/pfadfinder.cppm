@@ -474,7 +474,7 @@ namespace pfadfinder
          *
          * @param rel_path Relativer Pfad zur Konfigurationsdatei.
          * @return config_list Die gefundenen Konfigurationsdateien (Benutzer zuerst, dann geteilt).
-         *         Die Pfade werden auf dem Stack gehalten, ohne Heap-Allokation.
+         *         Die Pfade liegen im Stapel des Objekts, ohne Allokation dynamischen Speichers.
          */
         [[nodiscard]] config_list config_files(const fs::path& rel_path) const
         {

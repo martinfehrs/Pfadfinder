@@ -1247,7 +1247,7 @@ TEST_CASE("pfadfinder::config_list: Verhalten der stapelbasierten Konfigurations
         REQUIRE(list.begin() == list.end());
     }
 
-    SECTION("config_files befüllt die Liste über den friend-Zugriff")
+    SECTION("config_files befüllt die Liste über den Zugriff der befreundeten Klasse")
     {
         test_backend::test_system_environment backend;
         pfadfinder::application_environment<test_backend::test_system_environment> env("config_list_app", backend);
