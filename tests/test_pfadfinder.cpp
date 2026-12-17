@@ -1236,24 +1236,24 @@ TEST_CASE("pfadfinder::application_environment: Negativtests mit fehlschlagendem
     }
 }
 
-TEST_CASE("pfadfinder::config_file_list: Verhalten der stapelbasierten Konfigurationsdateiliste")
+TEST_CASE("pfadfinder::config_list: Verhalten der stapelbasierten Konfigurationsdateiliste")
 {
     SECTION("neu erstellte Liste ist leer mit fester Kapazität 2")
     {
-        pfadfinder::config_file_list list;
+        pfadfinder::config_list list;
         REQUIRE(list.empty());
         REQUIRE(list.size() == 0);
-        REQUIRE(pfadfinder::config_file_list::capacity() == 2);
+        REQUIRE(pfadfinder::config_list::capacity() == 2);
         REQUIRE(list.begin() == list.end());
     }
 
     SECTION("config_files befüllt die Liste über den friend-Zugriff")
     {
         test_backend::test_system_environment backend;
-        pfadfinder::application_environment<test_backend::test_system_environment> env("config_file_list_app", backend);
+        pfadfinder::application_environment<test_backend::test_system_environment> env("config_list_app", backend);
 
         auto user_config_dir = env.create_user_config_dir();
-        auto shared_config_dir = backend.base_temp_dir / "var" / "lib" / "config_file_list_app";
+        auto shared_config_dir = backend.base_temp_dir / "var" / "lib" / "config_list_app";
         fs::create_directories(shared_config_dir);
         std::ofstream(user_config_dir / "test_config.json") << "{}" << std::endl;
         std::ofstream(shared_config_dir / "test_config.json") << "{}" << std::endl;

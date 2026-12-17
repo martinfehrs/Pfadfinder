@@ -1,6 +1,6 @@
 /**
  * @file
- * @brief Liste der gefundenen Konfigurationsdateien (pfadfinder:config_file_list)
+ * @brief Liste der gefundenen Konfigurationsdateien (pfadfinder:config_list)
  * @author Martin Fehrs
  */
 
@@ -13,7 +13,7 @@ module;
 #include <iterator>
 #include <utility>
 
-export module pfadfinder:config_file_list;
+export module pfadfinder:config_list;
 
 namespace fs = std::filesystem;
 
@@ -31,7 +31,7 @@ namespace pfadfinder
      * aufgerufen werden. Es gibt keine weiteren Schreibfunktionalitäten; der
      * lesende Zugriff erfolgt ausschließlich über const-Methoden.
      */
-    export class config_file_list
+    export class config_list
     {
     public:
         using value_type = fs::path;
@@ -39,7 +39,7 @@ namespace pfadfinder
         using const_reference = const fs::path&;
         using const_iterator = const fs::path*;
 
-        config_file_list() = default;
+        config_list() = default;
 
         /** @brief Gibt die Anzahl der enthaltenen Pfade zurück (0, 1 oder 2). */
         [[nodiscard]] size_type size() const noexcept

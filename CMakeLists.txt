@@ -25,7 +25,7 @@ add_library(pfadfinder STATIC)
 target_sources(pfadfinder PUBLIC
     FILE_SET CXX_MODULES
         FILES src/pfadfinder.cppm
-              src/config_file_list.cppm
+              src/config_list.cppm
               src/errors.cppm
               src/system_environment.cppm
 )

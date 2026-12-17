@@ -259,7 +259,7 @@
  */
 
 /**
- * @fn pfadfinder::config_file_list pfadfinder::application_environment::config_files(const fs::path&) const
+ * @fn pfadfinder::config_list pfadfinder::application_environment::config_files(const fs::path&) const
  * @brief Returns all available configuration files.
  *
  * Searches both the user configuration directory and the shared configuration directory
@@ -267,7 +267,7 @@
  * files (0, 1, or 2 entries), held on the stack without heap allocation.
  *
  * @param rel_path Relative path to the configuration file.
- * @return pfadfinder::config_file_list List containing all found configuration files (user first, then shared).
+ * @return pfadfinder::config_list List containing all found configuration files (user first, then shared).
  */
 
 /**
