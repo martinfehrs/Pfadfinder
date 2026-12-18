@@ -14,10 +14,10 @@ module;
 #include <string>
 #include <optional>
 #include <utility>
-#include <vector>
 
 export module pfadfinder;
 
+export import :config_list;
 export import :errors;
 export import :system_environment;
 
@@ -467,17 +467,18 @@ namespace pfadfinder
 
         /**
          * @brief Gibt alle verfügbaren Konfigurationsdateien zurück.
-         * 
+         *
          * Durchsucht sowohl das Benutzer-Konfigurationsverzeichnis als auch das geteilte
          * Konfigurationsverzeichnis nach der angegebenen Konfigurationsdatei.
-         * Gibt einen Vektor mit allen gefundenen Konfigurationsdateien zurück (0, 1 oder 2 Einträge).
-         * 
+         * Gibt alle gefundenen Konfigurationsdateien zurück (0, 1 oder 2 Einträge).
+         *
          * @param rel_path Relativer Pfad zur Konfigurationsdatei.
-         * @return std::vector<fs::path> Vektor mit allen gefundenen Konfigurationsdateien (Benutzer zuerst, dann geteilt).
+         * @return config_list Die gefundenen Konfigurationsdateien (Benutzer zuerst, dann geteilt).
+         *         Die Pfade liegen im Stapel des Objekts, ohne Allokation dynamischen Speichers.
          */
-        [[nodiscard]] std::vector<fs::path> config_files(const fs::path& rel_path) const
+        [[nodiscard]] config_list config_files(const fs::path& rel_path) const
         {
-            std::vector<fs::path> result;
+            config_list result;
             auto user_config = find_user_config_file(rel_path);
             if (user_config.has_value())
                 result.push_back(*user_config);
