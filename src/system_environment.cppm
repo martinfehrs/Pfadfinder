@@ -29,6 +29,10 @@ namespace pfadfinder
      * wird nullptr zurückgegeben. Auch die Parameter exe_dir und app_name werden als
      * nullterminierte C-Zeichenketten übergeben und dürfen nicht nullptr sein.
      *
+     * @note Da die Methoden noexcept sind, dürfen die Implementierungen keine werfenden
+     *       Operationen verwenden (keine fs::path-Operationen, keine std::string-
+     *       Konvertierungen). Allokationen erfolgen ausschließlich über new(std::nothrow).
+     *
      * @note Der Zeichentyp der C-Zeichenkette ist std::filesystem::path::value_type
      *       (char unter Unix, wchar_t unter Windows), sodass sich das Ergebnis ohne
      *       Neukodierung in einen std::filesystem::path umwandeln lässt. Der Parameter

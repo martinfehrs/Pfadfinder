@@ -12,7 +12,6 @@ module;
 #include <array>
 #include <filesystem>
 #include <memory>
-#include <string>
 #include <string_view>
 
 module pfadfinder;
@@ -25,24 +24,17 @@ namespace pfadfinder
 {
     std::unique_ptr<fs::path::value_type[]> default_system_environment::executable_path() const noexcept
     {
-        try
-        {
-            std::array<char, PATH_MAX> path{};
-            const ssize_t len = readlink("/proc/self/exe", path.data(), std::size(path) - 1);
+        std::array<char, PATH_MAX> path{};
+        const ssize_t len = readlink("/proc/self/exe", path.data(), std::size(path) - 1);
 
-            if (len == -1)
-                return nullptr;
-
-            // readlink liefern kein NUL-Terminator; len == Puffergröße bedeutet mögliche Trunkierung
-            if (static_cast<std::size_t>(len) == std::size(path) - 1)
-                return nullptr;
-
-            return make_c_string(std::string_view{ path.data(), static_cast<std::size_t>(len) });
-        }
-        catch (...)
-        {
+        if (len == -1)
             return nullptr;
-        }
+
+        // readlink liefert kein NUL-Terminator; len == Puffergröße bedeutet mögliche Trunkierung
+        if (static_cast<std::size_t>(len) == std::size(path) - 1)
+            return nullptr;
+
+        return make_c_string(std::string_view{ path.data(), static_cast<std::size_t>(len) });
     }
 
     std::unique_ptr<fs::path::value_type[]> default_system_environment::static_data_dir(const fs::path::value_type* exe_dir, const char* app_name) const noexcept
@@ -82,16 +74,9 @@ namespace pfadfinder
 
     std::unique_ptr<fs::path::value_type[]> default_system_environment::shared_config_dir(const char* app_name) const noexcept
     {
-        try
-        {
-            if (!app_name)
-                return nullptr;
-
-            return make_c_string(std::string{ "/etc/" } + app_name);
-        }
-        catch (...)
-        {
+        if (!app_name)
             return nullptr;
-        }
+
+        return concat_c_strings({ "/etc/", app_name });
     }
 }

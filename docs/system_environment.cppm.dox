@@ -15,6 +15,10 @@
  * allocated, null-terminated C string of arbitrary length. nullptr is returned on failure.
  * The exe_dir and app_name parameters are also passed as null-terminated C strings and must not be nullptr.
  *
+ * @note Since the methods are noexcept, implementations must not use throwing operations
+ *       (no std::filesystem::path operations, no std::string conversions). Allocations
+ *       must use new(std::nothrow) exclusively.
+ *
  * @note The character type of the C string is std::filesystem::path::value_type
  *       (char on Unix, wchar_t on Windows), so the result converts directly into a
  *       std::filesystem::path without re-encoding. The app_name parameter is UTF-8

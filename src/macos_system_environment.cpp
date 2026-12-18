@@ -12,8 +12,8 @@ module;
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
-#include <string>
-#include <vector>
+#include <new>
+#include <string_view>
 
 module pfadfinder;
 
@@ -25,146 +25,104 @@ namespace pfadfinder
 {
     [[nodiscard]] bool is_macos_bundle(const fs::path::value_type* exe_dir) noexcept
     {
-        try
-        {
-            if (!exe_dir)
-                return false;
-
-            return fs::path{ exe_dir }.string().find("Contents/MacOS") != std::string::npos;
-        }
-        catch (...)
-        {
+        if (!exe_dir)
             return false;
-        }
+
+        return std::string_view{ exe_dir }.find("Contents/MacOS") != std::string_view::npos;
+    }
+
+    /**
+     * @brief Wendet realpath an und kopiert das Ergebnis in einen alloziierten Puffer.
+     *
+     * realpath mit nullptr alloziert dynamisch — Pfade beliebiger Länge.
+     */
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> realpath_c_string(const char* path) noexcept
+    {
+        char* resolved = realpath(path, nullptr);
+
+        if (!resolved)
+            return nullptr;
+
+        auto result = make_c_string(resolved);
+        std::free(resolved);
+        return result;
     }
 
     [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_macos_user_data_dir(const char* app_name) noexcept
     {
-        try
-        {
-            if (!app_name)
-                return nullptr;
-
-            auto home = get_home_dir();
-            if (!home)
-                return nullptr;
-
-            return make_c_string(std::string{ home.get() } + "/Library/Application Support/" + app_name);
-        }
-        catch (...)
-        {
+        if (!app_name)
             return nullptr;
-        }
+
+        auto home = get_home_dir();
+        if (!home)
+            return nullptr;
+
+        return concat_c_strings({ home.get(), "/Library/Application Support/", app_name });
     }
 
     [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_macos_user_config_dir(const char* app_name) noexcept
     {
-        try
-        {
-            if (!app_name)
-                return nullptr;
-
-            auto home = get_home_dir();
-            if (!home)
-                return nullptr;
-
-            return make_c_string(std::string{ home.get() } + "/Library/Preferences/" + app_name);
-        }
-        catch (...)
-        {
+        if (!app_name)
             return nullptr;
-        }
+
+        auto home = get_home_dir();
+        if (!home)
+            return nullptr;
+
+        return concat_c_strings({ home.get(), "/Library/Preferences/", app_name });
     }
 
     [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_macos_user_cache_dir(const char* app_name) noexcept
     {
-        try
-        {
-            if (!app_name)
-                return nullptr;
-
-            auto home = get_home_dir();
-            if (!home)
-                return nullptr;
-
-            return make_c_string(std::string{ home.get() } + "/Library/Caches/" + app_name);
-        }
-        catch (...)
-        {
+        if (!app_name)
             return nullptr;
-        }
+
+        auto home = get_home_dir();
+        if (!home)
+            return nullptr;
+
+        return concat_c_strings({ home.get(), "/Library/Caches/", app_name });
     }
 
     [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_macos_user_log_dir(const char* app_name) noexcept
     {
-        try
-        {
-            if (!app_name)
-                return nullptr;
-
-            auto home = get_home_dir();
-            if (!home)
-                return nullptr;
-
-            return make_c_string(std::string{ home.get() } + "/Library/Logs/" + app_name);
-        }
-        catch (...)
-        {
+        if (!app_name)
             return nullptr;
-        }
+
+        auto home = get_home_dir();
+        if (!home)
+            return nullptr;
+
+        return concat_c_strings({ home.get(), "/Library/Logs/", app_name });
     }
 
     [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_macos_bundle_static_data_dir(const fs::path::value_type* exe_dir, const char* app_name) noexcept
     {
-        try
-        {
-            if (!exe_dir || !app_name)
-                return nullptr;
-
-            return make_c_string((fs::path{ exe_dir }.parent_path() / "Resources" / app_name).string());
-        }
-        catch (...)
-        {
+        if (!exe_dir || !app_name)
             return nullptr;
-        }
+
+        return concat_c_strings({ parent_dir_of(exe_dir), "/Resources/", app_name });
     }
 
     std::unique_ptr<fs::path::value_type[]> default_system_environment::executable_path() const noexcept
     {
-        try
+        char path[PATH_MAX]{};
+        uint32_t size = sizeof(path);
+
+        if (_NSGetExecutablePath(path, &size) != 0)
         {
-            char path[PATH_MAX]{};
-            uint32_t size = sizeof(path);
-
-            if (_NSGetExecutablePath(path, &size) != 0)
-            {
-                // Puffer zu klein: size enthält die nötige Größe — erneut versuchen
-                std::vector<char> buffer(size);
-                if (_NSGetExecutablePath(buffer.data(), &size) != 0)
-                    return nullptr;
-
-                char* resolved = realpath(buffer.data(), nullptr);
-                if (!resolved)
-                    return nullptr;
-
-                auto result = make_c_string(resolved);
-                std::free(resolved);
-                return result;
-            }
-
-            // realpath mit nullptr alloziert dynamisch — Pfade beliebiger Länge
-            char* resolved = realpath(path, nullptr);
-            if (!resolved)
+            // Puffer zu klein: size enthält die nötige Größe — erneut versuchen
+            auto buffer = std::unique_ptr<char[]>(new (std::nothrow) char[size]);
+            if (!buffer)
                 return nullptr;
 
-            auto result = make_c_string(resolved);
-            std::free(resolved);
-            return result;
+            if (_NSGetExecutablePath(buffer.get(), &size) != 0)
+                return nullptr;
+
+            return realpath_c_string(buffer.get());
         }
-        catch (...)
-        {
-            return nullptr;
-        }
+
+        return realpath_c_string(path);
     }
 
     std::unique_ptr<fs::path::value_type[]> default_system_environment::static_data_dir(const fs::path::value_type* exe_dir, const char* app_name) const noexcept
@@ -214,16 +172,9 @@ namespace pfadfinder
 
     std::unique_ptr<fs::path::value_type[]> default_system_environment::shared_config_dir(const char* app_name) const noexcept
     {
-        try
-        {
-            if (!app_name)
-                return nullptr;
-
-            return make_c_string(std::string{ "/Library/Preferences/" } + app_name);
-        }
-        catch (...)
-        {
+        if (!app_name)
             return nullptr;
-        }
+
+        return concat_c_strings({ "/Library/Preferences/", app_name });
     }
 }

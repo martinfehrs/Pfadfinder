@@ -2,6 +2,10 @@
  * @file
  * @brief Plattformspezifische Implementierung für Windows (pfadfinder:system_environment)
  * @author Martin Fehrs
+ *
+ * Alle Funktionen sind ausnahmefrei (noexcept) und verwenden bewusst keine potenziell
+ * werfenden Klassen (keine std::wstring-Allokationen), sondern nur nicht werfende
+ * C-String-Operationen, die wide API und new(std::nothrow).
  */
 
 module;
@@ -14,8 +18,6 @@ module;
 #include <filesystem>
 #include <memory>
 #include <new>
-#include <optional>
-#include <string>
 #include <string_view>
 
 module pfadfinder;
@@ -42,33 +44,29 @@ namespace
     }
 
     /**
-     * @brief Konvertiert eine UTF-8-Zeichenkette nach UTF-16 (wide).
+     * @brief Konvertiert eine UTF-8-Zeichenkette in eine wide C-Zeichenkette (UTF-16).
      * @param str Die UTF-8-kodierte Zeichenkette (z. B. app_name).
-     * @return std::optional<std::wstring> Die wide Zeichenkette oder std::nullopt bei Fehler.
+     * @return std::unique_ptr<fs::path::value_type[]> Die wide C-Zeichenkette oder nullptr bei Fehler.
      */
-    [[nodiscard]] std::optional<std::wstring> utf8_to_wide(std::string_view str) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> utf8_to_wide(std::string_view str) noexcept
     {
-        try
-        {
-            if (str.empty())
-                return std::wstring{};
+        if (str.empty())
+            return make_c_string(std::wstring_view{});
 
-            const int wide_len = MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), nullptr, 0);
+        const int wide_len = MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), nullptr, 0);
 
-            if (wide_len <= 0)
-                return std::nullopt;
+        if (wide_len <= 0)
+            return nullptr;
 
-            std::wstring result(static_cast<std::size_t>(wide_len), L'\0');
+        auto buffer = std::unique_ptr<wchar_t[]>(new (std::nothrow) wchar_t[wide_len]);
 
-            if (MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), result.data(), wide_len) != wide_len)
-                return std::nullopt;
+        if (!buffer)
+            return nullptr;
 
-            return result;
-        }
-        catch (...)
-        {
-            return std::nullopt;
-        }
+        if (MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), buffer.get(), wide_len) != wide_len)
+            return nullptr;
+
+        return make_c_string(std::wstring_view{ buffer.get(), static_cast<std::size_t>(wide_len) });
     }
 
     /**
@@ -82,41 +80,55 @@ namespace
      */
     [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_environment_variable(const wchar_t* name) noexcept
     {
-        try
-        {
-            const DWORD size = GetEnvironmentVariableW(name, nullptr, 0);
-
-            if (size == 0)
-                return nullptr;
-
-            std::wstring buffer(size - 1, L'\0');
-            if (GetEnvironmentVariableW(name, buffer.data(), size) == 0)
-                return nullptr;
-
-            return make_c_string(buffer);
-        }
-        catch (...)
-        {
+        if (!name)
             return nullptr;
-        }
+
+        const DWORD size = GetEnvironmentVariableW(name, nullptr, 0);
+
+        if (size == 0)
+            return nullptr;
+
+        auto buffer = std::unique_ptr<wchar_t[]>(new (std::nothrow) wchar_t[size]);
+
+        if (!buffer)
+            return nullptr;
+
+        if (GetEnvironmentVariableW(name, buffer.get(), size) == 0)
+            return nullptr;
+
+        return make_c_string(std::wstring_view{ buffer.get(), size - 1 });
     }
 
     /**
-     * @brief Hängt einen Unterpfad an eine wide C-Zeichenkette an.
+     * @brief Hängt einen Unterpfad an eine wide C-Zeichenkette an und fügt bei Bedarf ein '\\' ein.
      * @param base Der Basis-Pfad.
      * @param leaf Der anzuhängende Pfadbestandteil.
      * @return std::unique_ptr<fs::path::value_type[]> Der zusammengesetzte Pfad oder nullptr bei Misserfolg.
      */
     [[nodiscard]] std::unique_ptr<fs::path::value_type[]> join_path(const wchar_t* base, std::wstring_view leaf) noexcept
     {
-        try
-        {
-            return make_c_string(std::wstring{ base } + L"\\" + std::wstring{ leaf });
-        }
-        catch (...)
-        {
+        if (!base)
             return nullptr;
-        }
+
+        const std::wstring_view b{ base };
+        const bool need_sep = !b.empty() && b.back() != L'\\' && b.back() != L'/'
+                           && !leaf.empty() && leaf.front() != L'\\' && leaf.front() != L'/';
+
+        auto result = std::unique_ptr<fs::path::value_type[]>(
+            new (std::nothrow) fs::path::value_type[b.size() + (need_sep ? 1 : 0) + leaf.size() + 1]);
+
+        if (!result)
+            return nullptr;
+
+        auto* out = result.get();
+        std::wmemcpy(out, b.data(), b.size());
+        out += b.size();
+        if (need_sep)
+            *out++ = L'\\';
+        std::wmemcpy(out, leaf.data(), leaf.size());
+        out += leaf.size();
+        *out = L'\0';
+        return result;
     }
 
     /**
@@ -134,10 +146,10 @@ namespace
 
         auto wide_app = utf8_to_wide(app_name);
 
-        if (!wide_app.has_value())
+        if (!wide_app)
             return nullptr;
 
-        return join_path(base.get(), *wide_app);
+        return join_path(base.get(), std::wstring_view{ wide_app.get() });
     }
 }
 
@@ -145,55 +157,39 @@ namespace pfadfinder
 {
     std::unique_ptr<fs::path::value_type[]> default_system_environment::executable_path() const noexcept
     {
-        try
+        // Wachstums-Schleife: GetModuleFileNameW trunkiert bei zu kleinem Puffer,
+        // ein Rückgabewert == Puffergröße signalisiert das
+        std::size_t buffer_size = MAX_PATH;
+
+        for (;;)
         {
-            // Wachstums-Schleife: GetModuleFileNameW trunkiert bei zu kleinem Puffer,
-            // ein Rückgabewert == Puffergröße signalisiert das
-            std::size_t buffer_size = MAX_PATH;
-            std::wstring buffer;
+            auto buffer = std::unique_ptr<wchar_t[]>(new (std::nothrow) wchar_t[buffer_size]);
 
-            for (;;)
-            {
-                buffer.resize(buffer_size);
-                const DWORD len = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer_size));
+            if (!buffer)
+                return nullptr;
 
-                if (len == 0)
-                    return nullptr;
+            const DWORD len = GetModuleFileNameW(nullptr, buffer.get(), static_cast<DWORD>(buffer_size));
 
-                if (len < buffer_size)
-                {
-                    buffer.resize(len);
-                    break;
-                }
+            if (len == 0)
+                return nullptr;
 
-                if (buffer_size >= 32768)
-                    return nullptr;
+            if (len < buffer_size)
+                return make_c_string(std::wstring_view{ buffer.get(), len });
 
-                buffer_size *= 2;
-            }
+            if (buffer_size >= 32768)
+                return nullptr;
 
-            return make_c_string(buffer);
-        }
-        catch (...)
-        {
-            return nullptr;
+            buffer_size *= 2;
         }
     }
 
     std::unique_ptr<fs::path::value_type[]> default_system_environment::static_data_dir(const fs::path::value_type* exe_dir, [[maybe_unused]] const char* app_name) const noexcept
     {
-        try
-        {
-            if (!exe_dir)
-                return nullptr;
-
-            // exe_dir ist unter Windows bereits die wide C-Zeichenkette
-            return make_c_string(exe_dir);
-        }
-        catch (...)
-        {
+        if (!exe_dir)
             return nullptr;
-        }
+
+        // exe_dir ist unter Windows bereits die wide C-Zeichenkette
+        return make_c_string(exe_dir);
     }
 
     std::unique_ptr<fs::path::value_type[]> default_system_environment::data_dir([[maybe_unused]] const fs::path::value_type* exe_dir, const char* app_name) const noexcept
