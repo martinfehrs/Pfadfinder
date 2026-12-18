@@ -22,10 +22,11 @@ TEST_CASE("macos_system_environment::executable_path returns correct path")
     pfadfinder::default_system_environment backend;
     auto exe_path = backend.executable_path();
 
-    REQUIRE(exe_path.has_value());
-    REQUIRE_FALSE(exe_path->empty());
-    REQUIRE(exe_path->is_absolute());
-    REQUIRE(exe_path->filename() == "test_pfadfinder");
+    REQUIRE(exe_path != nullptr);
+    const fs::path exe_p{ exe_path.get() };
+    REQUIRE_FALSE(exe_p.empty());
+    REQUIRE(exe_p.is_absolute());
+    REQUIRE(exe_p.filename() == "test_pfadfinder");
 }
 
 TEST_CASE("macos_system_environment::static_data_dir returns correct path for CLI")
@@ -37,7 +38,8 @@ TEST_CASE("macos_system_environment::static_data_dir returns correct path for CL
 
     auto static_dir = backend.static_data_dir(exe_dir, app_name);
     // Für CLI-Apps: parent_path()/share/app_name
-    REQUIRE(static_dir == fs::path("/usr/local/share/test_app"));
+    REQUIRE(static_dir != nullptr);
+    REQUIRE(fs::path{ static_dir.get() } == fs::path("/usr/local/share/test_app"));
 }
 
 TEST_CASE("macos_system_environment::static_data_dir returns correct path for bundle")
@@ -49,7 +51,8 @@ TEST_CASE("macos_system_environment::static_data_dir returns correct path for bu
 
     auto static_dir = backend.static_data_dir(exe_dir, app_name);
     // Für Bundles: Contents/MacOS/../Resources/app_name
-    REQUIRE(static_dir == fs::path("/Applications/TestApp.app/Contents/Resources/test_app"));
+    REQUIRE(static_dir != nullptr);
+    REQUIRE(fs::path{ static_dir.get() } == fs::path("/Applications/TestApp.app/Contents/Resources/test_app"));
 }
 
 TEST_CASE("macos_system_environment::data_dir returns correct path for CLI")
@@ -65,8 +68,8 @@ TEST_CASE("macos_system_environment::data_dir returns correct path for CLI")
 
     // Für CLI-Apps: ~/.local/share/app_name
     auto expected = fs::path(home) / ".local" / "share" / "test_app";
-    REQUIRE(data_dir.has_value());
-    REQUIRE(*data_dir == expected);
+    REQUIRE(data_dir != nullptr);
+    REQUIRE(fs::path{ data_dir.get() } == expected);
 }
 
 TEST_CASE("macos_system_environment::data_dir returns correct path for bundle")
@@ -82,8 +85,8 @@ TEST_CASE("macos_system_environment::data_dir returns correct path for bundle")
 
     // Für Bundles: ~/Library/Application Support/app_name
     auto expected = fs::path(home) / "Library" / "Application Support" / "test_app";
-    REQUIRE(data_dir.has_value());
-    REQUIRE(*data_dir == expected);
+    REQUIRE(data_dir != nullptr);
+    REQUIRE(fs::path{ data_dir.get() } == expected);
 }
 
 TEST_CASE("macos_system_environment::user_config_dir returns correct path for CLI")
@@ -99,8 +102,8 @@ TEST_CASE("macos_system_environment::user_config_dir returns correct path for CL
 
     // Für CLI-Apps: ~/.config/app_name
     auto expected = fs::path(home) / ".config" / "test_app";
-    REQUIRE(config_dir.has_value());
-    REQUIRE(*config_dir == expected);
+    REQUIRE(config_dir != nullptr);
+    REQUIRE(fs::path{ config_dir.get() } == expected);
 }
 
 TEST_CASE("macos_system_environment::user_config_dir returns correct path for bundle")
@@ -116,8 +119,8 @@ TEST_CASE("macos_system_environment::user_config_dir returns correct path for bu
 
     // Für Bundles: ~/Library/Preferences/app_name
     auto expected = fs::path(home) / "Library" / "Preferences" / "test_app";
-    REQUIRE(config_dir.has_value());
-    REQUIRE(*config_dir == expected);
+    REQUIRE(config_dir != nullptr);
+    REQUIRE(fs::path{ config_dir.get() } == expected);
 }
 
 TEST_CASE("macos_system_environment::cache_dir returns correct path for CLI")
@@ -133,8 +136,8 @@ TEST_CASE("macos_system_environment::cache_dir returns correct path for CLI")
 
     // Für CLI-Apps: ~/.cache/app_name
     auto expected = fs::path(home) / ".cache" / "test_app";
-    REQUIRE(cache_dir.has_value());
-    REQUIRE(*cache_dir == expected);
+    REQUIRE(cache_dir != nullptr);
+    REQUIRE(fs::path{ cache_dir.get() } == expected);
 }
 
 TEST_CASE("macos_system_environment::cache_dir returns correct path for bundle")
@@ -150,8 +153,8 @@ TEST_CASE("macos_system_environment::cache_dir returns correct path for bundle")
 
     // Für Bundles: ~/Library/Caches/app_name
     auto expected = fs::path(home) / "Library" / "Caches" / "test_app";
-    REQUIRE(cache_dir.has_value());
-    REQUIRE(*cache_dir == expected);
+    REQUIRE(cache_dir != nullptr);
+    REQUIRE(fs::path{ cache_dir.get() } == expected);
 }
 
 TEST_CASE("macos_system_environment::log_dir returns correct path for CLI")
@@ -167,8 +170,8 @@ TEST_CASE("macos_system_environment::log_dir returns correct path for CLI")
 
     // Für CLI-Apps: ~/.local/state/app_name/log
     auto expected = fs::path(home) / ".local" / "state" / "test_app" / "log";
-    REQUIRE(log_dir.has_value());
-    REQUIRE(*log_dir == expected);
+    REQUIRE(log_dir != nullptr);
+    REQUIRE(fs::path{ log_dir.get() } == expected);
 }
 
 TEST_CASE("macos_system_environment::log_dir returns correct path for bundle")
@@ -184,8 +187,8 @@ TEST_CASE("macos_system_environment::log_dir returns correct path for bundle")
 
     // Für Bundles: ~/Library/Logs/app_name
     auto expected = fs::path(home) / "Library" / "Logs" / "test_app";
-    REQUIRE(log_dir.has_value());
-    REQUIRE(*log_dir == expected);
+    REQUIRE(log_dir != nullptr);
+    REQUIRE(fs::path{ log_dir.get() } == expected);
 }
 
 TEST_CASE("macos_system_environment::temp_dir returns correct path")
@@ -196,8 +199,8 @@ TEST_CASE("macos_system_environment::temp_dir returns correct path")
     auto temp_dir = backend.temp_dir(app_name);
 
     auto expected = fs::temp_directory_path() / "test_app";
-    REQUIRE(temp_dir.has_value());
-    REQUIRE(*temp_dir == expected);
+    REQUIRE(temp_dir != nullptr);
+    REQUIRE(fs::path{ temp_dir.get() } == expected);
 }
 
 TEST_CASE("macos_system_environment::home_dir returns correct path")
@@ -208,8 +211,8 @@ TEST_CASE("macos_system_environment::home_dir returns correct path")
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
 
-    REQUIRE(home_dir.has_value());
-    REQUIRE(*home_dir == fs::path(home));
+    REQUIRE(home_dir != nullptr);
+    REQUIRE(fs::path{ home_dir.get() } == fs::path(home));
 }
 
 TEST_CASE("macos_system_environment::shared_config_dir returns /Library/Preferences path")
@@ -218,8 +221,8 @@ TEST_CASE("macos_system_environment::shared_config_dir returns /Library/Preferen
     auto app_name = std::string("test_app");
 
     auto shared_config_dir = backend.shared_config_dir(app_name);
-    REQUIRE(shared_config_dir.has_value());
-    REQUIRE(*shared_config_dir == fs::path("/Library/Preferences/test_app"));
+    REQUIRE(shared_config_dir != nullptr);
+    REQUIRE(fs::path{ shared_config_dir.get() } == fs::path("/Library/Preferences/test_app"));
 }
 
 TEST_CASE("macos_system_environment::home_dir returns nullopt when HOME is not set")
@@ -229,7 +232,7 @@ TEST_CASE("macos_system_environment::home_dir returns nullopt when HOME is not s
 
     pfadfinder::default_system_environment backend;
     auto result = backend.home_dir();
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("macos_system_environment::data_dir returns nullopt when HOME is not set")
@@ -239,7 +242,7 @@ TEST_CASE("macos_system_environment::data_dir returns nullopt when HOME is not s
 
     pfadfinder::default_system_environment backend;
     auto result = backend.data_dir(fs::path("/usr/local/bin"), "test_app");
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("macos_system_environment::user_config_dir returns nullopt when HOME is not set")
@@ -249,7 +252,7 @@ TEST_CASE("macos_system_environment::user_config_dir returns nullopt when HOME i
 
     pfadfinder::default_system_environment backend;
     auto result = backend.user_config_dir(fs::path("/usr/local/bin"), "test_app");
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("macos_system_environment::cache_dir returns nullopt when HOME is not set")
@@ -259,7 +262,7 @@ TEST_CASE("macos_system_environment::cache_dir returns nullopt when HOME is not 
 
     pfadfinder::default_system_environment backend;
     auto result = backend.cache_dir(fs::path("/usr/local/bin"), "test_app");
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("macos_system_environment::log_dir returns nullopt when HOME is not set")
@@ -269,5 +272,5 @@ TEST_CASE("macos_system_environment::log_dir returns nullopt when HOME is not se
 
     pfadfinder::default_system_environment backend;
     auto result = backend.log_dir(fs::path("/usr/local/bin"), "test_app");
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }

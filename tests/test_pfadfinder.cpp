@@ -5,7 +5,9 @@
  */
 
 // Standardbibliotheks-Header
+#include <cstring>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <fstream>
@@ -25,6 +27,13 @@ namespace fs = std::filesystem;
 
 namespace test_backend
 {
+    [[nodiscard]] std::unique_ptr<char[]> make_test_c_string(const std::string& str)
+    {
+        auto result = std::make_unique<char[]>(str.size() + 1);
+        std::memcpy(result.get(), str.data(), str.size() + 1);
+        return result;
+    }
+
     struct test_system_environment : pfadfinder::default_system_environment
     {
         fs::path base_temp_dir;
@@ -46,63 +55,63 @@ namespace test_backend
         test_system_environment(test_system_environment&&) = default;
         test_system_environment& operator=(test_system_environment&&) = default;
         
-        [[nodiscard]] std::optional<fs::path> executable_path() const override
+        [[nodiscard]] std::unique_ptr<char[]> executable_path() const noexcept override
         {
-            return base_temp_dir / "bin" / "test_app";
+            return make_test_c_string((base_temp_dir / "bin" / "test_app").string());
         }
         
-        [[nodiscard]] fs::path static_data_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const override
+        [[nodiscard]] std::unique_ptr<char[]> static_data_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const noexcept override
         {
-            return base_temp_dir / "share" / app_name;
+            return make_test_c_string((base_temp_dir / "share" / app_name).string());
         }
         
-        [[nodiscard]] std::optional<fs::path> data_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const override
+        [[nodiscard]] std::unique_ptr<char[]> data_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const noexcept override
         {
-            return base_temp_dir / "home" / ".local" / "share" / app_name;
+            return make_test_c_string((base_temp_dir / "home" / ".local" / "share" / app_name).string());
         }
         
-        [[nodiscard]] std::optional<fs::path> user_config_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const override
+        [[nodiscard]] std::unique_ptr<char[]> user_config_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const noexcept override
         {
-            return base_temp_dir / "home" / ".config" / app_name;
+            return make_test_c_string((base_temp_dir / "home" / ".config" / app_name).string());
         }
         
-        [[nodiscard]] std::optional<fs::path> cache_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const override
+        [[nodiscard]] std::unique_ptr<char[]> cache_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const noexcept override
         {
-            return base_temp_dir / "home" / ".cache" / app_name;
+            return make_test_c_string((base_temp_dir / "home" / ".cache" / app_name).string());
         }
         
-        [[nodiscard]] std::optional<fs::path> log_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const override
+        [[nodiscard]] std::unique_ptr<char[]> log_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const noexcept override
         {
-            return base_temp_dir / "home" / ".local" / "state" / app_name / "log";
+            return make_test_c_string((base_temp_dir / "home" / ".local" / "state" / app_name / "log").string());
         }
         
-        [[nodiscard]] std::optional<fs::path> temp_dir(const std::string& app_name) const override
+        [[nodiscard]] std::unique_ptr<char[]> temp_dir(const std::string& app_name) const noexcept override
         {
-            return base_temp_dir / "tmp" / app_name;
+            return make_test_c_string((base_temp_dir / "tmp" / app_name).string());
         }
         
-        [[nodiscard]] std::optional<fs::path> home_dir() const override
+        [[nodiscard]] std::unique_ptr<char[]> home_dir() const noexcept override
         {
-            return base_temp_dir / "home";
+            return make_test_c_string((base_temp_dir / "home").string());
         }
         
-        [[nodiscard]] std::optional<fs::path> shared_config_dir(const std::string& app_name) const override
+        [[nodiscard]] std::unique_ptr<char[]> shared_config_dir(const std::string& app_name) const noexcept override
         {
-            return base_temp_dir / "var" / "lib" / app_name;
+            return make_test_c_string((base_temp_dir / "var" / "lib" / app_name).string());
         }
     };
 
-    // Mock-Backend, das für executable_path und home_dir std::nullopt zurückgibt
+    // Mock-Backend, das für executable_path und home_dir nullptr zurückgibt
     struct failing_test_system_environment : pfadfinder::default_system_environment
     {
-        [[nodiscard]] std::optional<fs::path> executable_path() const override
+        [[nodiscard]] std::unique_ptr<char[]> executable_path() const noexcept override
         {
-            return std::nullopt;
+            return nullptr;
         }
 
-        [[nodiscard]] std::optional<fs::path> home_dir() const override
+        [[nodiscard]] std::unique_ptr<char[]> home_dir() const noexcept override
         {
-            return std::nullopt;
+            return nullptr;
         }
     };
 }

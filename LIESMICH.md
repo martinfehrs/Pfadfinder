@@ -232,28 +232,30 @@ namespace fs = std::filesystem;
 
 struct my_custom_environment : pfadfinder::default_system_environment
 {
-    [[nodiscard]] std::optional<fs::path> user_config_dir(const fs::path&, const std::string& app_name) const override
+    [[nodiscard]] std::unique_ptr<char[]> make_path(const std::string& suffix) const
     {
         auto home = default_system_environment::home_dir();
-        if (!home.has_value())
-            return std::nullopt;
-        return *home / std::format(".{}", app_name);
+        if (!home)
+            return nullptr;
+        const std::string result = std::string{ home.get() } + "/" + suffix;
+        auto buffer = std::make_unique<char[]>(result.size() + 1);
+        std::memcpy(buffer.get(), result.data(), result.size() + 1);
+        return buffer;
     }
 
-    [[nodiscard]] std::optional<fs::path> data_dir(const fs::path&, const std::string& app_name) const override
+    [[nodiscard]] std::unique_ptr<char[]> user_config_dir(const fs::path&, const std::string& app_name) const override
     {
-        auto home = default_system_environment::home_dir();
-        if (!home.has_value())
-            return std::nullopt;
-        return *home / std::format(".{}", app_name);
+        return make_path(std::format(".{}", app_name));
     }
 
-    [[nodiscard]] std::optional<fs::path> cache_dir(const fs::path&, const std::string& app_name) const override
+    [[nodiscard]] std::unique_ptr<char[]> data_dir(const fs::path&, const std::string& app_name) const override
     {
-        auto home = default_system_environment::home_dir();
-        if (!home.has_value())
-            return std::nullopt;
-        return *home / std::format(".{}", app_name);
+        return make_path(std::format(".{}", app_name));
+    }
+
+    [[nodiscard]] std::unique_ptr<char[]> cache_dir(const fs::path&, const std::string& app_name) const override
+    {
+        return make_path(std::format(".{}", app_name));
     }
 };
 

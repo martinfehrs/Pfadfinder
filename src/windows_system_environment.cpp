@@ -10,127 +10,221 @@ module;
 #define NOMINMAX
 #include <windows.h>
 
+#include <cstring>
 #include <filesystem>
-#include <optional>
+#include <memory>
+#include <new>
 #include <string>
+#include <string_view>
 
 module pfadfinder;
 
 namespace fs = std::filesystem;
 
+namespace
+{
+    /**
+     * @brief Kopiert eine Zeichenkette in einen dynamisch alloziierten, nullterminierten Puffer.
+     * @param str Die zu kopierende Zeichenkette.
+     * @return std::unique_ptr<char[]> Der alloziierte Puffer oder nullptr bei Speicherfehler.
+     */
+    [[nodiscard]] std::unique_ptr<char[]> make_c_string(std::string_view str) noexcept
+    {
+        auto result = std::unique_ptr<char[]>(new (std::nothrow) char[str.size() + 1]);
+
+        if (!result)
+            return nullptr;
+
+        std::memcpy(result.get(), str.data(), str.size());
+        result[str.size()] = '\0';
+        return result;
+    }
+
+    /**
+     * @brief Liest eine Umgebungsvariable als C-Zeichenkette.
+     * @param name Der Name der Umgebungsvariable.
+     * @return std::unique_ptr<char[]> Der Wert der Variable oder nullptr, wenn sie nicht gesetzt ist.
+     */
+    [[nodiscard]] std::unique_ptr<char[]> get_environment_variable(const char* name) noexcept
+    {
+        try
+        {
+            const DWORD size = GetEnvironmentVariableA(name, nullptr, 0);
+
+            if (size == 0)
+                return nullptr;
+
+            std::string buffer(size - 1, '\0');
+            if (GetEnvironmentVariableA(name, buffer.data(), size) == 0)
+                return nullptr;
+
+            return make_c_string(buffer);
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
+    }
+
+    /**
+     * @brief Hängt einen Unterpfad an eine C-Zeichenkette an.
+     * @param base Der Basis-Pfad.
+     * @param leaf Der anzuhängende Pfadbestandteil.
+     * @return std::unique_ptr<char[]> Der zusammengesetzte Pfad oder nullptr bei Misserfolg.
+     */
+    [[nodiscard]] std::unique_ptr<char[]> join_path(const char* base, std::string_view leaf) noexcept
+    {
+        try
+        {
+            return make_c_string(std::string{ base } + "\\" + std::string{ leaf });
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
+    }
+}
+
 namespace pfadfinder
 {
-    std::optional<fs::path> default_system_environment::executable_path() const
+    std::unique_ptr<char[]> default_system_environment::executable_path() const noexcept
     {
-        wchar_t path[MAX_PATH]{};
+        try
+        {
+            // Wachstums-Schleife: GetModuleFileNameW trunkiert bei zu kleinem Puffer,
+            // der Rückgabewert == Puffergröße signalisiert das
+            std::size_t buffer_size = MAX_PATH;
+            std::wstring buffer;
 
-        // C-API erwartet Zeiger: expliziter Cast statt implizitem Array-Zerfall
-        if (GetModuleFileNameW(nullptr, static_cast<wchar_t*>(path), MAX_PATH) == 0)
-            return std::nullopt;
+            for (;;)
+            {
+                buffer.resize(buffer_size);
+                const DWORD len = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer_size));
 
-        return fs::path{ path };
+                if (len == 0)
+                    return nullptr;
+
+                if (len < buffer_size)
+                {
+                    buffer.resize(len);
+                    break;
+                }
+
+                if (buffer_size >= 32768)
+                    return nullptr;
+
+                buffer_size *= 2;
+            }
+
+            // wide nach UTF-8 konvertieren
+            const int utf8_len = WideCharToMultiByte(CP_UTF8, 0, buffer.data(), static_cast<int>(buffer.size()), nullptr, 0, nullptr, nullptr);
+
+            if (utf8_len <= 0)
+                return nullptr;
+
+            auto result = std::unique_ptr<char[]>(new (std::nothrow) char[utf8_len + 1]);
+
+            if (!result)
+                return nullptr;
+
+            const int written = WideCharToMultiByte(CP_UTF8, 0, buffer.data(), static_cast<int>(buffer.size()), result.get(), utf8_len, nullptr, nullptr);
+
+            if (written != utf8_len)
+                return nullptr;
+
+            result[utf8_len] = '\0';
+            return result;
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
     }
 
-    fs::path default_system_environment::static_data_dir(const fs::path& exe_dir, const std::string& app_name) const
+    std::unique_ptr<char[]> default_system_environment::static_data_dir(const fs::path& exe_dir, [[maybe_unused]] const std::string& app_name) const noexcept
     {
-        return exe_dir;
+        try
+        {
+            return make_c_string(exe_dir.string());
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
     }
 
-    std::optional<fs::path> default_system_environment::data_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const
+    std::unique_ptr<char[]> default_system_environment::data_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
     {
-        DWORD size = GetEnvironmentVariableA("APPDATA", nullptr, 0);
+        auto appdata = get_environment_variable("APPDATA");
 
-        if (size == 0)
-            return std::nullopt;
+        if (!appdata)
+            return nullptr;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("APPDATA", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        return fs::path{ buffer } / app_name;
+        return join_path(appdata.get(), app_name);
     }
 
-    std::optional<fs::path> default_system_environment::user_config_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const
+    std::unique_ptr<char[]> default_system_environment::user_config_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
     {
-        DWORD size = GetEnvironmentVariableA("APPDATA", nullptr, 0);
+        auto appdata = get_environment_variable("APPDATA");
 
-        if (size == 0)
-            return std::nullopt;
+        if (!appdata)
+            return nullptr;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("APPDATA", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        return fs::path{ buffer } / app_name;
+        return join_path(appdata.get(), app_name);
     }
 
-    std::optional<fs::path> default_system_environment::cache_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const
+    std::unique_ptr<char[]> default_system_environment::cache_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
     {
-        DWORD size = GetEnvironmentVariableA("LOCALAPPDATA", nullptr, 0);
+        auto localappdata = get_environment_variable("LOCALAPPDATA");
 
-        if (size == 0)
-            return std::nullopt;
+        if (!localappdata)
+            return nullptr;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("LOCALAPPDATA", buffer.data(), size) == 0)
-            return std::nullopt;
+        auto result = join_path(localappdata.get(), app_name);
 
-        return fs::path{ buffer } / app_name / "Cache";
+        if (!result)
+            return nullptr;
+
+        return join_path(result.get(), "Cache");
     }
 
-    std::optional<fs::path> default_system_environment::log_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const
+    std::unique_ptr<char[]> default_system_environment::log_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
     {
-        DWORD size = GetEnvironmentVariableA("LOCALAPPDATA", nullptr, 0);
+        auto localappdata = get_environment_variable("LOCALAPPDATA");
 
-        if (size == 0)
-            return std::nullopt;
+        if (!localappdata)
+            return nullptr;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("LOCALAPPDATA", buffer.data(), size) == 0)
-            return std::nullopt;
+        auto result = join_path(localappdata.get(), app_name);
 
-        return fs::path{ buffer } / app_name / "Logs";
+        if (!result)
+            return nullptr;
+
+        return join_path(result.get(), "Logs");
     }
 
-    std::optional<fs::path> default_system_environment::temp_dir(const std::string& app_name) const
+    std::unique_ptr<char[]> default_system_environment::temp_dir(const std::string& app_name) const noexcept
     {
-        DWORD size = GetEnvironmentVariableA("TEMP", nullptr, 0);
+        auto temp = get_environment_variable("TEMP");
 
-        if (size == 0)
-            return std::nullopt;
+        if (!temp)
+            return nullptr;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("TEMP", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        return fs::path{ buffer } / app_name;
+        return join_path(temp.get(), app_name);
     }
 
-    std::optional<fs::path> default_system_environment::home_dir() const
+    std::unique_ptr<char[]> default_system_environment::home_dir() const noexcept
     {
-        DWORD size = GetEnvironmentVariableA("USERPROFILE", nullptr, 0);
-
-        if (size == 0)
-            return std::nullopt;
-
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("USERPROFILE", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        return fs::path{ buffer };
+        return get_environment_variable("USERPROFILE");
     }
 
-    std::optional<fs::path> default_system_environment::shared_config_dir(const std::string& app_name) const
+    std::unique_ptr<char[]> default_system_environment::shared_config_dir(const std::string& app_name) const noexcept
     {
-        DWORD size = GetEnvironmentVariableA("ALLUSERSAPPDATA", nullptr, 0);
+        auto allusersappdata = get_environment_variable("ALLUSERSAPPDATA");
 
-        if (size == 0)
-            return std::nullopt;
+        if (!allusersappdata)
+            return nullptr;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("ALLUSERSAPPDATA", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        return fs::path{ buffer } / app_name;
+        return join_path(allusersappdata.get(), app_name);
     }
 }

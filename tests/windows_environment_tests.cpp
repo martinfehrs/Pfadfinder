@@ -24,10 +24,11 @@ TEST_CASE("windows_system_environment::executable_path returns correct path")
     pfadfinder::default_system_environment backend;
     auto exe_path = backend.executable_path();
 
-    REQUIRE(exe_path.has_value());
-    REQUIRE_FALSE(exe_path->empty());
-    REQUIRE(exe_path->is_absolute());
-    REQUIRE(exe_path->filename() == "test_pfadfinder.exe");
+    REQUIRE(exe_path != nullptr);
+    const fs::path exe_p{ exe_path.get() };
+    REQUIRE_FALSE(exe_p.empty());
+    REQUIRE(exe_p.is_absolute());
+    REQUIRE(exe_p.filename() == "test_pfadfinder.exe");
 }
 
 TEST_CASE("windows_system_environment::static_data_dir returns executable directory")
@@ -38,7 +39,8 @@ TEST_CASE("windows_system_environment::static_data_dir returns executable direct
 
     auto static_dir = backend.static_data_dir(exe_dir, app_name);
     // Unter Windows: Gleich dem Binärverzeichnis
-    REQUIRE(static_dir == exe_dir);
+    REQUIRE(static_dir != nullptr);
+    REQUIRE(fs::path{ static_dir.get() } == exe_dir);
 }
 
 TEST_CASE("windows_system_environment::data_dir returns APPDATA path")
@@ -57,8 +59,8 @@ TEST_CASE("windows_system_environment::data_dir returns APPDATA path")
     GetEnvironmentVariableA("APPDATA", buffer.data(), size);
 
     auto expected = fs::path(buffer) / "test_app";
-    REQUIRE(data_dir.has_value());
-    REQUIRE(*data_dir == expected);
+    REQUIRE(data_dir != nullptr);
+    REQUIRE(fs::path{ data_dir.get() } == expected);
 }
 
 TEST_CASE("windows_system_environment::user_config_dir returns APPDATA path")
@@ -77,8 +79,8 @@ TEST_CASE("windows_system_environment::user_config_dir returns APPDATA path")
     GetEnvironmentVariableA("APPDATA", buffer.data(), size);
 
     auto expected = fs::path(buffer) / "test_app";
-    REQUIRE(config_dir.has_value());
-    REQUIRE(*config_dir == expected);
+    REQUIRE(config_dir != nullptr);
+    REQUIRE(fs::path{ config_dir.get() } == expected);
 }
 
 TEST_CASE("windows_system_environment::cache_dir returns LOCALAPPDATA path with Cache subdirectory")
@@ -97,8 +99,8 @@ TEST_CASE("windows_system_environment::cache_dir returns LOCALAPPDATA path with 
     GetEnvironmentVariableA("LOCALAPPDATA", buffer.data(), size);
 
     auto expected = fs::path(buffer) / "test_app" / "Cache";
-    REQUIRE(cache_dir.has_value());
-    REQUIRE(*cache_dir == expected);
+    REQUIRE(cache_dir != nullptr);
+    REQUIRE(fs::path{ cache_dir.get() } == expected);
 }
 
 TEST_CASE("windows_system_environment::log_dir returns LOCALAPPDATA path with Logs subdirectory")
@@ -117,8 +119,8 @@ TEST_CASE("windows_system_environment::log_dir returns LOCALAPPDATA path with Lo
     GetEnvironmentVariableA("LOCALAPPDATA", buffer.data(), size);
 
     auto expected = fs::path(buffer) / "test_app" / "Logs";
-    REQUIRE(log_dir.has_value());
-    REQUIRE(*log_dir == expected);
+    REQUIRE(log_dir != nullptr);
+    REQUIRE(fs::path{ log_dir.get() } == expected);
 }
 
 TEST_CASE("windows_system_environment::temp_dir returns TEMP path with app subdirectory")
@@ -136,8 +138,8 @@ TEST_CASE("windows_system_environment::temp_dir returns TEMP path with app subdi
     GetEnvironmentVariableA("TEMP", buffer.data(), size);
 
     auto expected = fs::path(buffer) / "test_app";
-    REQUIRE(temp_dir.has_value());
-    REQUIRE(*temp_dir == expected);
+    REQUIRE(temp_dir != nullptr);
+    REQUIRE(fs::path{ temp_dir.get() } == expected);
 }
 
 TEST_CASE("windows_system_environment::home_dir returns USERPROFILE path")
@@ -152,8 +154,8 @@ TEST_CASE("windows_system_environment::home_dir returns USERPROFILE path")
     std::string buffer(size - 1, '\0');
     GetEnvironmentVariableA("USERPROFILE", buffer.data(), size);
 
-    REQUIRE(home_dir.has_value());
-    REQUIRE(*home_dir == fs::path(buffer));
+    REQUIRE(home_dir != nullptr);
+    REQUIRE(fs::path{ home_dir.get() } == fs::path(buffer));
 }
 
 TEST_CASE("windows_system_environment::shared_config_dir returns ALLUSERSAPPDATA path")
@@ -171,8 +173,8 @@ TEST_CASE("windows_system_environment::shared_config_dir returns ALLUSERSAPPDATA
     GetEnvironmentVariableA("ALLUSERSAPPDATA", buffer.data(), size);
 
     auto expected = fs::path(buffer) / "test_app";
-    REQUIRE(shared_config_dir.has_value());
-    REQUIRE(*shared_config_dir == expected);
+    REQUIRE(shared_config_dir != nullptr);
+    REQUIRE(fs::path{ shared_config_dir.get() } == expected);
 }
 
 TEST_CASE("windows_system_environment::home_dir returns nullopt when USERPROFILE is not set")
@@ -182,7 +184,7 @@ TEST_CASE("windows_system_environment::home_dir returns nullopt when USERPROFILE
 
     pfadfinder::default_system_environment backend;
     auto result = backend.home_dir();
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("windows_system_environment::data_dir returns nullopt when APPDATA is not set")
@@ -192,7 +194,7 @@ TEST_CASE("windows_system_environment::data_dir returns nullopt when APPDATA is 
 
     pfadfinder::default_system_environment backend;
     auto result = backend.data_dir(fs::path("C:/Program Files/MyApp"), "test_app");
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("windows_system_environment::user_config_dir returns nullopt when APPDATA is not set")
@@ -202,7 +204,7 @@ TEST_CASE("windows_system_environment::user_config_dir returns nullopt when APPD
 
     pfadfinder::default_system_environment backend;
     auto result = backend.user_config_dir(fs::path("C:/Program Files/MyApp"), "test_app");
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("windows_system_environment::cache_dir returns nullopt when LOCALAPPDATA is not set")
@@ -212,7 +214,7 @@ TEST_CASE("windows_system_environment::cache_dir returns nullopt when LOCALAPPDA
 
     pfadfinder::default_system_environment backend;
     auto result = backend.cache_dir(fs::path("C:/Program Files/MyApp"), "test_app");
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("windows_system_environment::log_dir returns nullopt when LOCALAPPDATA is not set")
@@ -222,7 +224,7 @@ TEST_CASE("windows_system_environment::log_dir returns nullopt when LOCALAPPDATA
 
     pfadfinder::default_system_environment backend;
     auto result = backend.log_dir(fs::path("C:/Program Files/MyApp"), "test_app");
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("windows_system_environment::temp_dir returns nullopt when TEMP is not set")
@@ -232,7 +234,7 @@ TEST_CASE("windows_system_environment::temp_dir returns nullopt when TEMP is not
 
     pfadfinder::default_system_environment backend;
     auto result = backend.temp_dir("test_app");
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }
 
 TEST_CASE("windows_system_environment::shared_config_dir returns nullopt when ALLUSERSAPPDATA is not set")
@@ -242,5 +244,5 @@ TEST_CASE("windows_system_environment::shared_config_dir returns nullopt when AL
 
     pfadfinder::default_system_environment backend;
     auto result = backend.shared_config_dir("test_app");
-    REQUIRE_FALSE(result.has_value());
+    REQUIRE(result == nullptr);
 }

@@ -734,16 +734,18 @@ namespace pfadfinder
         {
             if (!cached_executable_path.has_value())
             {
-                auto path = system_env.executable_path();
-                if (path.has_value())
+                auto str = system_env.executable_path();
+                if (str)
                 {
+                    fs::path path{ str.get() };
+
                     // Setze app_name auf den Dateinamen ohne Dateierweiterung, falls noch nicht gesetzt
                     if (app_name.empty())
-                        app_name = path->stem().string();
+                        app_name = path.stem().string();
 
-                    cached_executable_path = *path;
+                    cached_executable_path = std::move(path);
                 }
-                return path;
+                return cached_executable_path;
             }
             return cached_executable_path;
         }
@@ -775,7 +777,9 @@ namespace pfadfinder
                 auto exe_dir = get_executable_dir();
                 if (!exe_dir.has_value())
                     return std::nullopt;
-                cached_static_data_dir = system_env.static_data_dir(*exe_dir, app_name);
+                auto str = system_env.static_data_dir(*exe_dir, app_name);
+                if (str)
+                    cached_static_data_dir = fs::path{ str.get() };
             }
             return cached_static_data_dir;
         }
@@ -791,10 +795,10 @@ namespace pfadfinder
                 auto exe_dir = get_executable_dir();
                 if (!exe_dir.has_value())
                     return std::nullopt;
-                auto path = system_env.data_dir(*exe_dir, app_name);
-                if (path.has_value())
-                    cached_data_dir = *path;
-                return path;
+                auto str = system_env.data_dir(*exe_dir, app_name);
+                if (str)
+                    cached_data_dir = fs::path{ str.get() };
+                return cached_data_dir;
             }
             return cached_data_dir;
         }
@@ -810,10 +814,10 @@ namespace pfadfinder
                 auto exe_dir = get_executable_dir();
                 if (!exe_dir.has_value())
                     return std::nullopt;
-                auto path = system_env.user_config_dir(*exe_dir, app_name);
-                if (path.has_value())
-                    cached_user_config_dir = *path;
-                return path;
+                auto str = system_env.user_config_dir(*exe_dir, app_name);
+                if (str)
+                    cached_user_config_dir = fs::path{ str.get() };
+                return cached_user_config_dir;
             }
             return cached_user_config_dir;
         }
@@ -829,10 +833,10 @@ namespace pfadfinder
                 auto exe_dir = get_executable_dir();
                 if (!exe_dir.has_value())
                     return std::nullopt;
-                auto path = system_env.cache_dir(*exe_dir, app_name);
-                if (path.has_value())
-                    cached_cache_dir = *path;
-                return path;
+                auto str = system_env.cache_dir(*exe_dir, app_name);
+                if (str)
+                    cached_cache_dir = fs::path{ str.get() };
+                return cached_cache_dir;
             }
             return cached_cache_dir;
         }
@@ -848,10 +852,10 @@ namespace pfadfinder
                 auto exe_dir = get_executable_dir();
                 if (!exe_dir.has_value())
                     return std::nullopt;
-                auto path = system_env.log_dir(*exe_dir, app_name);
-                if (path.has_value())
-                    cached_log_dir = *path;
-                return path;
+                auto str = system_env.log_dir(*exe_dir, app_name);
+                if (str)
+                    cached_log_dir = fs::path{ str.get() };
+                return cached_log_dir;
             }
             return cached_log_dir;
         }
@@ -864,10 +868,10 @@ namespace pfadfinder
         {
             if (!cached_temp_dir.has_value())
             {
-                auto path = system_env.temp_dir(app_name);
-                if (path.has_value())
-                    cached_temp_dir = *path;
-                return path;
+                auto str = system_env.temp_dir(app_name);
+                if (str)
+                    cached_temp_dir = fs::path{ str.get() };
+                return cached_temp_dir;
             }
             return cached_temp_dir;
         }
@@ -880,10 +884,10 @@ namespace pfadfinder
         {
             if (!cached_shared_config_dir.has_value())
             {
-                auto path = system_env.shared_config_dir(app_name);
-                if (path.has_value())
-                    cached_shared_config_dir = *path;
-                return path;
+                auto str = system_env.shared_config_dir(app_name);
+                if (str)
+                    cached_shared_config_dir = fs::path{ str.get() };
+                return cached_shared_config_dir;
             }
             return cached_shared_config_dir;
         }
@@ -896,10 +900,10 @@ namespace pfadfinder
         {
             if (!cached_home_dir.has_value())
             {
-                auto path = system_env.home_dir();
-                if (path.has_value())
-                    cached_home_dir = *path;
-                return path;
+                auto str = system_env.home_dir();
+                if (str)
+                    cached_home_dir = fs::path{ str.get() };
+                return cached_home_dir;
             }
             return cached_home_dir;
         }

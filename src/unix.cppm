@@ -5,13 +5,21 @@
  *
  * Dieses Modul enthält plattformübergreifende UNIX-spezifische Implementierungen,
  * die sowohl von Linux als auch von macOS verwendet werden.
+ *
+ * Alle Funktionen sind ausnahmefrei (noexcept) und liefern Pfade als dynamisch
+ * alloziierte, nullterminierte C-Zeichenkette beliebiger Länge zurück. Bei Misserfolg
+ * wird nullptr zurückgegeben.
  */
 
 module;
 
+#include <cstring>
 #include <filesystem>
-#include <optional>
+#include <memory>
+#include <new>
 #include <string>
+#include <string_view>
+#include <system_error>
 
 #include <unistd.h>
 
@@ -23,59 +31,124 @@ namespace fs = std::filesystem;
 
 namespace pfadfinder
 {
-    [[nodiscard]] std::optional<fs::path> get_home_dir()
+    /**
+     * @brief Kopiert eine Zeichenkette in einen dynamisch alloziierten, nullterminierten Puffer.
+     * @param str Die zu kopierende Zeichenkette.
+     * @return std::unique_ptr<char[]> Der alloziierte Puffer oder nullptr bei Speicherfehler.
+     */
+    [[nodiscard]] std::unique_ptr<char[]> make_c_string(std::string_view str) noexcept
+    {
+        auto result = std::unique_ptr<char[]>(new (std::nothrow) char[str.size() + 1]);
+
+        if (!result)
+            return nullptr;
+
+        std::memcpy(result.get(), str.data(), str.size());
+        result[str.size()] = '\0';
+        return result;
+    }
+
+    [[nodiscard]] std::unique_ptr<char[]> get_home_dir() noexcept
     {
         const char* home = std::getenv("HOME");
 
         if (!home)
-            return std::nullopt;
+            return nullptr;
 
-        return fs::path{ home };
+        return make_c_string(home);
     }
 
-    [[nodiscard]] fs::path get_temp_dir(const std::string& app_name)
+    [[nodiscard]] std::unique_ptr<char[]> get_temp_dir(const std::string& app_name) noexcept
     {
-        return fs::temp_directory_path() / app_name;
+        try
+        {
+            std::error_code ec;
+            const auto temp = fs::temp_directory_path(ec);
+
+            if (ec)
+                return nullptr;
+
+            return make_c_string((temp / app_name).string());
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
     }
 
-    [[nodiscard]] std::optional<fs::path> get_unix_user_data_dir(const std::string& app_name)
+    [[nodiscard]] std::unique_ptr<char[]> get_unix_user_data_dir(const std::string& app_name) noexcept
     {
-        auto home = get_home_dir();
-        if (!home.has_value())
-            return std::nullopt;
+        try
+        {
+            auto home = get_home_dir();
+            if (!home)
+                return nullptr;
 
-        return *home / ".local" / "share" / app_name;
+            return make_c_string(std::string{ home.get() } + "/.local/share/" + app_name);
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
     }
 
-    [[nodiscard]] std::optional<fs::path> get_unix_user_config_dir(const std::string& app_name)
+    [[nodiscard]] std::unique_ptr<char[]> get_unix_user_config_dir(const std::string& app_name) noexcept
     {
-        auto home = get_home_dir();
-        if (!home.has_value())
-            return std::nullopt;
+        try
+        {
+            auto home = get_home_dir();
+            if (!home)
+                return nullptr;
 
-        return *home / ".config" / app_name;
+            return make_c_string(std::string{ home.get() } + "/.config/" + app_name);
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
     }
 
-    [[nodiscard]] std::optional<fs::path> get_unix_user_cache_dir(const std::string& app_name)
+    [[nodiscard]] std::unique_ptr<char[]> get_unix_user_cache_dir(const std::string& app_name) noexcept
     {
-        auto home = get_home_dir();
-        if (!home.has_value())
-            return std::nullopt;
+        try
+        {
+            auto home = get_home_dir();
+            if (!home)
+                return nullptr;
 
-        return *home / ".cache" / app_name;
+            return make_c_string(std::string{ home.get() } + "/.cache/" + app_name);
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
     }
 
-    [[nodiscard]] std::optional<fs::path> get_unix_user_log_dir(const std::string& app_name)
+    [[nodiscard]] std::unique_ptr<char[]> get_unix_user_log_dir(const std::string& app_name) noexcept
     {
-        auto home = get_home_dir();
-        if (!home.has_value())
-            return std::nullopt;
+        try
+        {
+            auto home = get_home_dir();
+            if (!home)
+                return nullptr;
 
-        return *home / ".local" / "state" / app_name / "log";
+            return make_c_string(std::string{ home.get() } + "/.local/state/" + app_name + "/log");
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
     }
 
-    [[nodiscard]] fs::path get_unix_static_data_dir(const fs::path& exe_dir, const std::string& app_name)
+    [[nodiscard]] std::unique_ptr<char[]> get_unix_static_data_dir(const fs::path& exe_dir, const std::string& app_name) noexcept
     {
-        return exe_dir.parent_path() / "share" / app_name;
+        try
+        {
+            return make_c_string((exe_dir.parent_path() / "share" / app_name).string());
+        }
+        catch (...)
+        {
+            return nullptr;
+        }
     }
 }
