@@ -10,10 +10,11 @@ module;
 #define NOMINMAX
 #include <windows.h>
 
-#include <cstring>
+#include <cwchar>
 #include <filesystem>
 #include <memory>
 #include <new>
+#include <optional>
 #include <string>
 #include <string_view>
 
@@ -24,38 +25,72 @@ namespace fs = std::filesystem;
 namespace
 {
     /**
-     * @brief Kopiert eine Zeichenkette in einen dynamisch alloziierten, nullterminierten Puffer.
+     * @brief Kopiert eine wide Zeichenkette in einen dynamisch alloziierten, nullterminierten Puffer.
      * @param str Die zu kopierende Zeichenkette.
-     * @return std::unique_ptr<char[]> Der alloziierte Puffer oder nullptr bei Speicherfehler.
+     * @return std::unique_ptr<fs::path::value_type[]> Der alloziierte Puffer oder nullptr bei Speicherfehler.
      */
-    [[nodiscard]] std::unique_ptr<char[]> make_c_string(std::string_view str) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> make_c_string(std::wstring_view str) noexcept
     {
-        auto result = std::unique_ptr<char[]>(new (std::nothrow) char[str.size() + 1]);
+        auto result = std::unique_ptr<fs::path::value_type[]>(new (std::nothrow) fs::path::value_type[str.size() + 1]);
 
         if (!result)
             return nullptr;
 
-        std::memcpy(result.get(), str.data(), str.size());
-        result[str.size()] = '\0';
+        std::wmemcpy(result.get(), str.data(), str.size());
+        result[str.size()] = L'\0';
         return result;
     }
 
     /**
-     * @brief Liest eine Umgebungsvariable als C-Zeichenkette.
-     * @param name Der Name der Umgebungsvariable.
-     * @return std::unique_ptr<char[]> Der Wert der Variable oder nullptr, wenn sie nicht gesetzt ist.
+     * @brief Konvertiert eine UTF-8-Zeichenkette nach UTF-16 (wide).
+     * @param str Die UTF-8-kodierte Zeichenkette (z. B. app_name).
+     * @return std::optional<std::wstring> Die wide Zeichenkette oder std::nullopt bei Fehler.
      */
-    [[nodiscard]] std::unique_ptr<char[]> get_environment_variable(const char* name) noexcept
+    [[nodiscard]] std::optional<std::wstring> utf8_to_wide(std::string_view str) noexcept
     {
         try
         {
-            const DWORD size = GetEnvironmentVariableA(name, nullptr, 0);
+            if (str.empty())
+                return std::wstring{};
+
+            const int wide_len = MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), nullptr, 0);
+
+            if (wide_len <= 0)
+                return std::nullopt;
+
+            std::wstring result(static_cast<std::size_t>(wide_len), L'\0');
+
+            if (MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), result.data(), wide_len) != wide_len)
+                return std::nullopt;
+
+            return result;
+        }
+        catch (...)
+        {
+            return std::nullopt;
+        }
+    }
+
+    /**
+     * @brief Liest eine Umgebungsvariable über die wide API.
+     *
+     * Die wide API wird verwendet, damit auch Zeichen außerhalb der ANSI-Codepage
+     * verlustfrei übernommen werden.
+     *
+     * @param name Der Name der Umgebungsvariable.
+     * @return std::unique_ptr<fs::path::value_type[]> Der Wert der Variable oder nullptr, wenn sie nicht gesetzt ist.
+     */
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_environment_variable(const wchar_t* name) noexcept
+    {
+        try
+        {
+            const DWORD size = GetEnvironmentVariableW(name, nullptr, 0);
 
             if (size == 0)
                 return nullptr;
 
-            std::string buffer(size - 1, '\0');
-            if (GetEnvironmentVariableA(name, buffer.data(), size) == 0)
+            std::wstring buffer(size - 1, L'\0');
+            if (GetEnvironmentVariableW(name, buffer.data(), size) == 0)
                 return nullptr;
 
             return make_c_string(buffer);
@@ -67,32 +102,53 @@ namespace
     }
 
     /**
-     * @brief Hängt einen Unterpfad an eine C-Zeichenkette an.
+     * @brief Hängt einen Unterpfad an eine wide C-Zeichenkette an.
      * @param base Der Basis-Pfad.
      * @param leaf Der anzuhängende Pfadbestandteil.
-     * @return std::unique_ptr<char[]> Der zusammengesetzte Pfad oder nullptr bei Misserfolg.
+     * @return std::unique_ptr<fs::path::value_type[]> Der zusammengesetzte Pfad oder nullptr bei Misserfolg.
      */
-    [[nodiscard]] std::unique_ptr<char[]> join_path(const char* base, std::string_view leaf) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> join_path(const wchar_t* base, std::wstring_view leaf) noexcept
     {
         try
         {
-            return make_c_string(std::string{ base } + "\\" + std::string{ leaf });
+            return make_c_string(std::wstring{ base } + L"\\" + std::wstring{ leaf });
         }
         catch (...)
         {
             return nullptr;
         }
     }
+
+    /**
+     * @brief Liest eine Umgebungsvariable und hängt app_name (UTF-8) als wide an.
+     * @param name Der Name der Umgebungsvariable.
+     * @param app_name Der Name der Anwendung (UTF-8-kodiert).
+     * @return std::unique_ptr<fs::path::value_type[]> Der zusammengesetzte Pfad oder nullptr bei Misserfolg.
+     */
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> env_dir_with_app(const wchar_t* name, const std::string& app_name) noexcept
+    {
+        auto base = get_environment_variable(name);
+
+        if (!base)
+            return nullptr;
+
+        auto wide_app = utf8_to_wide(app_name);
+
+        if (!wide_app.has_value())
+            return nullptr;
+
+        return join_path(base.get(), *wide_app);
+    }
 }
 
 namespace pfadfinder
 {
-    std::unique_ptr<char[]> default_system_environment::executable_path() const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::executable_path() const noexcept
     {
         try
         {
             // Wachstums-Schleife: GetModuleFileNameW trunkiert bei zu kleinem Puffer,
-            // der Rückgabewert == Puffergröße signalisiert das
+            // ein Rückgabewert == Puffergröße signalisiert das
             std::size_t buffer_size = MAX_PATH;
             std::wstring buffer;
 
@@ -116,24 +172,7 @@ namespace pfadfinder
                 buffer_size *= 2;
             }
 
-            // wide nach UTF-8 konvertieren
-            const int utf8_len = WideCharToMultiByte(CP_UTF8, 0, buffer.data(), static_cast<int>(buffer.size()), nullptr, 0, nullptr, nullptr);
-
-            if (utf8_len <= 0)
-                return nullptr;
-
-            auto result = std::unique_ptr<char[]>(new (std::nothrow) char[utf8_len + 1]);
-
-            if (!result)
-                return nullptr;
-
-            const int written = WideCharToMultiByte(CP_UTF8, 0, buffer.data(), static_cast<int>(buffer.size()), result.get(), utf8_len, nullptr, nullptr);
-
-            if (written != utf8_len)
-                return nullptr;
-
-            result[utf8_len] = '\0';
-            return result;
+            return make_c_string(buffer);
         }
         catch (...)
         {
@@ -141,11 +180,12 @@ namespace pfadfinder
         }
     }
 
-    std::unique_ptr<char[]> default_system_environment::static_data_dir(const fs::path& exe_dir, [[maybe_unused]] const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::static_data_dir(const fs::path& exe_dir, [[maybe_unused]] const std::string& app_name) const noexcept
     {
         try
         {
-            return make_c_string(exe_dir.string());
+            // native() liefert unter Windows die wide-Zeichenkette des Pfades
+            return make_c_string(exe_dir.native());
         }
         catch (...)
         {
@@ -153,78 +193,48 @@ namespace pfadfinder
         }
     }
 
-    std::unique_ptr<char[]> default_system_environment::data_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::data_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
     {
-        auto appdata = get_environment_variable("APPDATA");
-
-        if (!appdata)
-            return nullptr;
-
-        return join_path(appdata.get(), app_name);
+        return env_dir_with_app(L"APPDATA", app_name);
     }
 
-    std::unique_ptr<char[]> default_system_environment::user_config_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::user_config_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
     {
-        auto appdata = get_environment_variable("APPDATA");
-
-        if (!appdata)
-            return nullptr;
-
-        return join_path(appdata.get(), app_name);
+        return env_dir_with_app(L"APPDATA", app_name);
     }
 
-    std::unique_ptr<char[]> default_system_environment::cache_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::cache_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
     {
-        auto localappdata = get_environment_variable("LOCALAPPDATA");
-
-        if (!localappdata)
-            return nullptr;
-
-        auto result = join_path(localappdata.get(), app_name);
+        auto result = env_dir_with_app(L"LOCALAPPDATA", app_name);
 
         if (!result)
             return nullptr;
 
-        return join_path(result.get(), "Cache");
+        return join_path(result.get(), L"Cache");
     }
 
-    std::unique_ptr<char[]> default_system_environment::log_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::log_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
     {
-        auto localappdata = get_environment_variable("LOCALAPPDATA");
-
-        if (!localappdata)
-            return nullptr;
-
-        auto result = join_path(localappdata.get(), app_name);
+        auto result = env_dir_with_app(L"LOCALAPPDATA", app_name);
 
         if (!result)
             return nullptr;
 
-        return join_path(result.get(), "Logs");
+        return join_path(result.get(), L"Logs");
     }
 
-    std::unique_ptr<char[]> default_system_environment::temp_dir(const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::temp_dir(const std::string& app_name) const noexcept
     {
-        auto temp = get_environment_variable("TEMP");
-
-        if (!temp)
-            return nullptr;
-
-        return join_path(temp.get(), app_name);
+        return env_dir_with_app(L"TEMP", app_name);
     }
 
-    std::unique_ptr<char[]> default_system_environment::home_dir() const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::home_dir() const noexcept
     {
-        return get_environment_variable("USERPROFILE");
+        return get_environment_variable(L"USERPROFILE");
     }
 
-    std::unique_ptr<char[]> default_system_environment::shared_config_dir(const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::shared_config_dir(const std::string& app_name) const noexcept
     {
-        auto allusersappdata = get_environment_variable("ALLUSERSAPPDATA");
-
-        if (!allusersappdata)
-            return nullptr;
-
-        return join_path(allusersappdata.get(), app_name);
+        return env_dir_with_app(L"ALLUSERSAPPDATA", app_name);
     }
 }

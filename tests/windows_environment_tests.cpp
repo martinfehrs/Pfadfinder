@@ -5,6 +5,7 @@
  */
 
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 
@@ -19,13 +20,35 @@ import pfadfinder;
 
 namespace fs = std::filesystem;
 
+namespace
+{
+    // Liest eine Umgebungsvariable über die wide API als fs::path
+    [[nodiscard]] std::optional<fs::path> env_var_as_path(const wchar_t* wname)
+    {
+        const DWORD size = GetEnvironmentVariableW(wname, nullptr, 0);
+        if (size == 0)
+            return std::nullopt;
+
+        std::wstring buffer(size - 1, L'\0');
+        GetEnvironmentVariableW(wname, buffer.data(), size);
+        return fs::path{ buffer };
+    }
+
+    // Wandelt die C-Zeichenkette des Backends direkt in einen fs::path um
+    // (unter Windows ist fs::path::value_type == wchar_t)
+    [[nodiscard]] fs::path backend_result_as_path(const std::unique_ptr<fs::path::value_type[]>& str)
+    {
+        return fs::path{ str.get() };
+    }
+}
+
 TEST_CASE("windows_system_environment::executable_path returns correct path")
 {
     pfadfinder::default_system_environment backend;
     auto exe_path = backend.executable_path();
 
     REQUIRE(exe_path != nullptr);
-    const fs::path exe_p{ exe_path.get() };
+    const fs::path exe_p = backend_result_as_path(exe_path);
     REQUIRE_FALSE(exe_p.empty());
     REQUIRE(exe_p.is_absolute());
     REQUIRE(exe_p.filename() == "test_pfadfinder.exe");
@@ -40,13 +63,13 @@ TEST_CASE("windows_system_environment::static_data_dir returns executable direct
     auto static_dir = backend.static_data_dir(exe_dir, app_name);
     // Unter Windows: Gleich dem Binärverzeichnis
     REQUIRE(static_dir != nullptr);
-    REQUIRE(fs::path{ static_dir.get() } == exe_dir);
+    REQUIRE(backend_result_as_path(static_dir) == exe_dir);
 }
 
 TEST_CASE("windows_system_environment::data_dir returns APPDATA path")
 {
-    DWORD size = GetEnvironmentVariableA("APPDATA", nullptr, 0);
-    if (size == 0)
+    auto appdata = env_var_as_path(L"APPDATA");
+    if (!appdata.has_value())
         return;
 
     pfadfinder::default_system_environment backend;
@@ -55,18 +78,15 @@ TEST_CASE("windows_system_environment::data_dir returns APPDATA path")
 
     auto data_dir = backend.data_dir(exe_dir, app_name);
 
-    std::string buffer(size - 1, '\0');
-    GetEnvironmentVariableA("APPDATA", buffer.data(), size);
-
-    auto expected = fs::path(buffer) / "test_app";
+    auto expected = *appdata / "test_app";
     REQUIRE(data_dir != nullptr);
-    REQUIRE(fs::path{ data_dir.get() } == expected);
+    REQUIRE(backend_result_as_path(data_dir) == expected);
 }
 
 TEST_CASE("windows_system_environment::user_config_dir returns APPDATA path")
 {
-    DWORD size = GetEnvironmentVariableA("APPDATA", nullptr, 0);
-    if (size == 0)
+    auto appdata = env_var_as_path(L"APPDATA");
+    if (!appdata.has_value())
         return;
 
     pfadfinder::default_system_environment backend;
@@ -75,18 +95,15 @@ TEST_CASE("windows_system_environment::user_config_dir returns APPDATA path")
 
     auto config_dir = backend.user_config_dir(exe_dir, app_name);
 
-    std::string buffer(size - 1, '\0');
-    GetEnvironmentVariableA("APPDATA", buffer.data(), size);
-
-    auto expected = fs::path(buffer) / "test_app";
+    auto expected = *appdata / "test_app";
     REQUIRE(config_dir != nullptr);
-    REQUIRE(fs::path{ config_dir.get() } == expected);
+    REQUIRE(backend_result_as_path(config_dir) == expected);
 }
 
 TEST_CASE("windows_system_environment::cache_dir returns LOCALAPPDATA path with Cache subdirectory")
 {
-    DWORD size = GetEnvironmentVariableA("LOCALAPPDATA", nullptr, 0);
-    if (size == 0)
+    auto localappdata = env_var_as_path(L"LOCALAPPDATA");
+    if (!localappdata.has_value())
         return;
 
     pfadfinder::default_system_environment backend;
@@ -95,18 +112,15 @@ TEST_CASE("windows_system_environment::cache_dir returns LOCALAPPDATA path with 
 
     auto cache_dir = backend.cache_dir(exe_dir, app_name);
 
-    std::string buffer(size - 1, '\0');
-    GetEnvironmentVariableA("LOCALAPPDATA", buffer.data(), size);
-
-    auto expected = fs::path(buffer) / "test_app" / "Cache";
+    auto expected = *localappdata / "test_app" / "Cache";
     REQUIRE(cache_dir != nullptr);
-    REQUIRE(fs::path{ cache_dir.get() } == expected);
+    REQUIRE(backend_result_as_path(cache_dir) == expected);
 }
 
 TEST_CASE("windows_system_environment::log_dir returns LOCALAPPDATA path with Logs subdirectory")
 {
-    DWORD size = GetEnvironmentVariableA("LOCALAPPDATA", nullptr, 0);
-    if (size == 0)
+    auto localappdata = env_var_as_path(L"LOCALAPPDATA");
+    if (!localappdata.has_value())
         return;
 
     pfadfinder::default_system_environment backend;
@@ -115,18 +129,15 @@ TEST_CASE("windows_system_environment::log_dir returns LOCALAPPDATA path with Lo
 
     auto log_dir = backend.log_dir(exe_dir, app_name);
 
-    std::string buffer(size - 1, '\0');
-    GetEnvironmentVariableA("LOCALAPPDATA", buffer.data(), size);
-
-    auto expected = fs::path(buffer) / "test_app" / "Logs";
+    auto expected = *localappdata / "test_app" / "Logs";
     REQUIRE(log_dir != nullptr);
-    REQUIRE(fs::path{ log_dir.get() } == expected);
+    REQUIRE(backend_result_as_path(log_dir) == expected);
 }
 
 TEST_CASE("windows_system_environment::temp_dir returns TEMP path with app subdirectory")
 {
-    DWORD size = GetEnvironmentVariableA("TEMP", nullptr, 0);
-    if (size == 0)
+    auto temp = env_var_as_path(L"TEMP");
+    if (!temp.has_value())
         return;
 
     pfadfinder::default_system_environment backend;
@@ -134,34 +145,28 @@ TEST_CASE("windows_system_environment::temp_dir returns TEMP path with app subdi
 
     auto temp_dir = backend.temp_dir(app_name);
 
-    std::string buffer(size - 1, '\0');
-    GetEnvironmentVariableA("TEMP", buffer.data(), size);
-
-    auto expected = fs::path(buffer) / "test_app";
+    auto expected = *temp / "test_app";
     REQUIRE(temp_dir != nullptr);
-    REQUIRE(fs::path{ temp_dir.get() } == expected);
+    REQUIRE(backend_result_as_path(temp_dir) == expected);
 }
 
 TEST_CASE("windows_system_environment::home_dir returns USERPROFILE path")
 {
-    DWORD size = GetEnvironmentVariableA("USERPROFILE", nullptr, 0);
-    if (size == 0)
+    auto userprofile = env_var_as_path(L"USERPROFILE");
+    if (!userprofile.has_value())
         return;
 
     pfadfinder::default_system_environment backend;
     auto home_dir = backend.home_dir();
 
-    std::string buffer(size - 1, '\0');
-    GetEnvironmentVariableA("USERPROFILE", buffer.data(), size);
-
     REQUIRE(home_dir != nullptr);
-    REQUIRE(fs::path{ home_dir.get() } == fs::path(buffer));
+    REQUIRE(backend_result_as_path(home_dir) == *userprofile);
 }
 
 TEST_CASE("windows_system_environment::shared_config_dir returns ALLUSERSAPPDATA path")
 {
-    DWORD size = GetEnvironmentVariableA("ALLUSERSAPPDATA", nullptr, 0);
-    if (size == 0)
+    auto allusersappdata = env_var_as_path(L"ALLUSERSAPPDATA");
+    if (!allusersappdata.has_value())
         return;
 
     pfadfinder::default_system_environment backend;
@@ -169,15 +174,12 @@ TEST_CASE("windows_system_environment::shared_config_dir returns ALLUSERSAPPDATA
 
     auto shared_config_dir = backend.shared_config_dir(app_name);
 
-    std::string buffer(size - 1, '\0');
-    GetEnvironmentVariableA("ALLUSERSAPPDATA", buffer.data(), size);
-
-    auto expected = fs::path(buffer) / "test_app";
+    auto expected = *allusersappdata / "test_app";
     REQUIRE(shared_config_dir != nullptr);
-    REQUIRE(fs::path{ shared_config_dir.get() } == expected);
+    REQUIRE(backend_result_as_path(shared_config_dir) == expected);
 }
 
-TEST_CASE("windows_system_environment::home_dir returns nullopt when USERPROFILE is not set")
+TEST_CASE("windows_system_environment::home_dir returns nullptr when USERPROFILE is not set")
 {
     pfadfinder::test::env_guard guard("USERPROFILE");
     guard.unset();
@@ -187,7 +189,7 @@ TEST_CASE("windows_system_environment::home_dir returns nullopt when USERPROFILE
     REQUIRE(result == nullptr);
 }
 
-TEST_CASE("windows_system_environment::data_dir returns nullopt when APPDATA is not set")
+TEST_CASE("windows_system_environment::data_dir returns nullptr when APPDATA is not set")
 {
     pfadfinder::test::env_guard guard("APPDATA");
     guard.unset();
@@ -197,7 +199,7 @@ TEST_CASE("windows_system_environment::data_dir returns nullopt when APPDATA is 
     REQUIRE(result == nullptr);
 }
 
-TEST_CASE("windows_system_environment::user_config_dir returns nullopt when APPDATA is not set")
+TEST_CASE("windows_system_environment::user_config_dir returns nullptr when APPDATA is not set")
 {
     pfadfinder::test::env_guard guard("APPDATA");
     guard.unset();
@@ -207,7 +209,7 @@ TEST_CASE("windows_system_environment::user_config_dir returns nullopt when APPD
     REQUIRE(result == nullptr);
 }
 
-TEST_CASE("windows_system_environment::cache_dir returns nullopt when LOCALAPPDATA is not set")
+TEST_CASE("windows_system_environment::cache_dir returns nullptr when LOCALAPPDATA is not set")
 {
     pfadfinder::test::env_guard guard("LOCALAPPDATA");
     guard.unset();
@@ -217,7 +219,7 @@ TEST_CASE("windows_system_environment::cache_dir returns nullopt when LOCALAPPDA
     REQUIRE(result == nullptr);
 }
 
-TEST_CASE("windows_system_environment::log_dir returns nullopt when LOCALAPPDATA is not set")
+TEST_CASE("windows_system_environment::log_dir returns nullptr when LOCALAPPDATA is not set")
 {
     pfadfinder::test::env_guard guard("LOCALAPPDATA");
     guard.unset();
@@ -227,7 +229,7 @@ TEST_CASE("windows_system_environment::log_dir returns nullopt when LOCALAPPDATA
     REQUIRE(result == nullptr);
 }
 
-TEST_CASE("windows_system_environment::temp_dir returns nullopt when TEMP is not set")
+TEST_CASE("windows_system_environment::temp_dir returns nullptr when TEMP is not set")
 {
     pfadfinder::test::env_guard guard("TEMP");
     guard.unset();
@@ -237,7 +239,7 @@ TEST_CASE("windows_system_environment::temp_dir returns nullopt when TEMP is not
     REQUIRE(result == nullptr);
 }
 
-TEST_CASE("windows_system_environment::shared_config_dir returns nullopt when ALLUSERSAPPDATA is not set")
+TEST_CASE("windows_system_environment::shared_config_dir returns nullptr when ALLUSERSAPPDATA is not set")
 {
     pfadfinder::test::env_guard guard("ALLUSERSAPPDATA");
     guard.unset();

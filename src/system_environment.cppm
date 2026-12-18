@@ -27,6 +27,11 @@ namespace pfadfinder
      * Alle Methoden sind ausnahmefrei (noexcept) und liefern den Pfad als dynamisch
      * alloziierte, nullterminierte C-Zeichenkette beliebiger Länge zurück. Bei Misserfolg
      * wird nullptr zurückgegeben.
+     *
+     * @note Der Zeichentyp der C-Zeichenkette ist std::filesystem::path::value_type
+     *       (char unter Unix, wchar_t unter Windows), sodass sich das Ergebnis ohne
+     *       Neukodierung in einen std::filesystem::path umwandeln lässt. Der Parameter
+     *       app_name ist unter Windows als UTF-8 kodiert.
      */
     export class default_system_environment
     {
@@ -43,9 +48,9 @@ namespace pfadfinder
 
         /**
          * @brief Gibt den vollständigen Pfad zur ausführbaren Datei zurück.
-         * @return std::unique_ptr<char[]> Der absolute Pfad zur ausführbaren Datei als C-Zeichenkette oder nullptr.
+         * @return std::unique_ptr<fs::path::value_type[]> Der absolute Pfad zur ausführbaren Datei als C-Zeichenkette oder nullptr.
          */
-        [[nodiscard]] virtual std::unique_ptr<char[]> executable_path() const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> executable_path() const noexcept;
 
         /**
          * @brief Gibt das statische Datenverzeichnis zurück.
@@ -56,9 +61,9 @@ namespace pfadfinder
          * 
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return std::unique_ptr<char[]> Das statische Datenverzeichnis als C-Zeichenkette oder nullptr.
+         * @return std::unique_ptr<fs::path::value_type[]> Das statische Datenverzeichnis als C-Zeichenkette oder nullptr.
          */
-        [[nodiscard]] virtual std::unique_ptr<char[]> static_data_dir(const fs::path& exe_dir, const std::string& app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> static_data_dir(const fs::path& exe_dir, const std::string& app_name) const noexcept;
 
         /**
          * @brief Gibt das Benutzer-Datenverzeichnis zurück.
@@ -69,9 +74,9 @@ namespace pfadfinder
          * 
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return std::unique_ptr<char[]> Das Benutzer-Datenverzeichnis als C-Zeichenkette oder nullptr.
+         * @return std::unique_ptr<fs::path::value_type[]> Das Benutzer-Datenverzeichnis als C-Zeichenkette oder nullptr.
          */
-        [[nodiscard]] virtual std::unique_ptr<char[]> data_dir(const fs::path& exe_dir, const std::string& app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> data_dir(const fs::path& exe_dir, const std::string& app_name) const noexcept;
 
         /**
          * @brief Gibt das Benutzer-spezifische Konfigurationsverzeichnis zurück.
@@ -82,10 +87,10 @@ namespace pfadfinder
          * 
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return std::unique_ptr<char[]> Das Benutzer-spezifische Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
+         * @return std::unique_ptr<fs::path::value_type[]> Das Benutzer-spezifische Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::unique_ptr<char[]> user_config_dir(const fs::path& exe_dir, const std::string& app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> user_config_dir(const fs::path& exe_dir, const std::string& app_name) const noexcept;
 
         /**
          * @brief Gibt das Benutzer-spezifische Cache-Verzeichnis zurück.
@@ -96,10 +101,10 @@ namespace pfadfinder
          * 
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return std::unique_ptr<char[]> Das Benutzer-spezifische Cache-Verzeichnis als C-Zeichenkette oder nullptr.
+         * @return std::unique_ptr<fs::path::value_type[]> Das Benutzer-spezifische Cache-Verzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::unique_ptr<char[]> cache_dir(const fs::path& exe_dir, const std::string& app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> cache_dir(const fs::path& exe_dir, const std::string& app_name) const noexcept;
 
         /**
          * @brief Gibt das Benutzer-spezifische Log-Verzeichnis zurück.
@@ -110,10 +115,10 @@ namespace pfadfinder
          * 
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return std::unique_ptr<char[]> Das Benutzer-spezifische Log-Verzeichnis als C-Zeichenkette oder nullptr.
+         * @return std::unique_ptr<fs::path::value_type[]> Das Benutzer-spezifische Log-Verzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::unique_ptr<char[]> log_dir(const fs::path& exe_dir, const std::string& app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> log_dir(const fs::path& exe_dir, const std::string& app_name) const noexcept;
 
         /**
          * @brief Gibt das temporäre Verzeichnis zurück.
@@ -123,16 +128,16 @@ namespace pfadfinder
          * Unter Windows: \%TEMP\%/\<appname\>.
          * 
          * @param app_name Der Name der Anwendung.
-         * @return std::unique_ptr<char[]> Das temporäre Verzeichnis als C-Zeichenkette oder nullptr.
+         * @return std::unique_ptr<fs::path::value_type[]> Das temporäre Verzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::unique_ptr<char[]> temp_dir(const std::string& app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> temp_dir(const std::string& app_name) const noexcept;
 
         /**
          * @brief Gibt das Home-Verzeichnis des Benutzers zurück.
-         * @return std::unique_ptr<char[]> Das Home-Verzeichnis als C-Zeichenkette oder nullptr.
+         * @return std::unique_ptr<fs::path::value_type[]> Das Home-Verzeichnis als C-Zeichenkette oder nullptr.
          */
-        [[nodiscard]] virtual std::unique_ptr<char[]> home_dir() const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> home_dir() const noexcept;
 
         /**
          * @brief Gibt das geteilte Konfigurationsverzeichnis zurück.
@@ -142,10 +147,10 @@ namespace pfadfinder
          * Unter Windows: \%ALLUSERSAPPDATA\%/\<appname\>.
          * 
          * @param app_name Der Name der Anwendung.
-         * @return std::unique_ptr<char[]> Das geteilte Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
+         * @return std::unique_ptr<fs::path::value_type[]> Das geteilte Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
          * 
          * @note Linux-Backend erlaubt nur Lesen von /etc (kleinster gemeinsamer Nenner).
          */
-        [[nodiscard]] virtual std::unique_ptr<char[]> shared_config_dir(const std::string& app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> shared_config_dir(const std::string& app_name) const noexcept;
     };
 }

@@ -34,11 +34,11 @@ namespace pfadfinder
     /**
      * @brief Kopiert eine Zeichenkette in einen dynamisch alloziierten, nullterminierten Puffer.
      * @param str Die zu kopierende Zeichenkette.
-     * @return std::unique_ptr<char[]> Der alloziierte Puffer oder nullptr bei Speicherfehler.
+     * @return std::unique_ptr<fs::path::value_type[]> Der alloziierte Puffer oder nullptr bei Speicherfehler.
      */
-    [[nodiscard]] std::unique_ptr<char[]> make_c_string(std::string_view str) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> make_c_string(std::string_view str) noexcept
     {
-        auto result = std::unique_ptr<char[]>(new (std::nothrow) char[str.size() + 1]);
+        auto result = std::unique_ptr<fs::path::value_type[]>(new (std::nothrow) fs::path::value_type[str.size() + 1]);
 
         if (!result)
             return nullptr;
@@ -48,7 +48,7 @@ namespace pfadfinder
         return result;
     }
 
-    [[nodiscard]] std::unique_ptr<char[]> get_home_dir() noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_home_dir() noexcept
     {
         const char* home = std::getenv("HOME");
 
@@ -58,7 +58,7 @@ namespace pfadfinder
         return make_c_string(home);
     }
 
-    [[nodiscard]] std::unique_ptr<char[]> get_temp_dir(const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_temp_dir(const std::string& app_name) noexcept
     {
         try
         {
@@ -76,7 +76,7 @@ namespace pfadfinder
         }
     }
 
-    [[nodiscard]] std::unique_ptr<char[]> get_unix_user_data_dir(const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_data_dir(const std::string& app_name) noexcept
     {
         try
         {
@@ -92,7 +92,7 @@ namespace pfadfinder
         }
     }
 
-    [[nodiscard]] std::unique_ptr<char[]> get_unix_user_config_dir(const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_config_dir(const std::string& app_name) noexcept
     {
         try
         {
@@ -108,7 +108,7 @@ namespace pfadfinder
         }
     }
 
-    [[nodiscard]] std::unique_ptr<char[]> get_unix_user_cache_dir(const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_cache_dir(const std::string& app_name) noexcept
     {
         try
         {
@@ -124,7 +124,7 @@ namespace pfadfinder
         }
     }
 
-    [[nodiscard]] std::unique_ptr<char[]> get_unix_user_log_dir(const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_log_dir(const std::string& app_name) noexcept
     {
         try
         {
@@ -140,7 +140,7 @@ namespace pfadfinder
         }
     }
 
-    [[nodiscard]] std::unique_ptr<char[]> get_unix_static_data_dir(const fs::path& exe_dir, const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_static_data_dir(const fs::path& exe_dir, const std::string& app_name) noexcept
     {
         try
         {
