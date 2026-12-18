@@ -50,7 +50,7 @@ namespace pfadfinder
         /**
          * @brief Gibt das statische Datenverzeichnis zurück.
          * 
-         * Unter Linux: /usr/share/\\<appname\\> (abgeleitet vom Binärverzeichnis).
+         * Unter Linux: /usr/share/\<appname\> (abgeleitet vom Binärverzeichnis).
          * Unter macOS: Resources-Verzeichnis bei gebündelten Anwendungen, sonst share-Verzeichnis.
          * Unter Windows: Gleich dem Binärverzeichnis.
          * 
@@ -63,9 +63,9 @@ namespace pfadfinder
         /**
          * @brief Gibt das Benutzer-Datenverzeichnis zurück.
          * 
-         * Unter Linux: ~/.local/share/\\<appname\\>.
-         * Unter macOS: ~/Library/Application Support/\\<appname\\> (Bundle) oder ~/.local/share/\\<appname\\> (CLI).
-         * Unter Windows: \\%APPDATA\\%/\\<appname\\>.
+         * Unter Linux: ~/.local/share/\<appname\>.
+         * Unter macOS: ~/Library/Application Support/\<appname\> (Bundle) oder ~/.local/share/\<appname\> (CLI).
+         * Unter Windows: \%APPDATA\%/\<appname\>.
          * 
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
@@ -76,9 +76,9 @@ namespace pfadfinder
         /**
          * @brief Gibt das Benutzer-spezifische Konfigurationsverzeichnis zurück.
          * 
-         * Unter Linux: ~/.config/\\<appname\\>.
-         * Unter macOS: ~/Library/Preferences/\\<appname\\> (Bundle) oder ~/.config/\\<appname\\> (CLI).
-         * Unter Windows: \\%APPDATA\\%/\\<appname\\>.
+         * Unter Linux: ~/.config/\<appname\>.
+         * Unter macOS: ~/Library/Preferences/\<appname\> (Bundle) oder ~/.config/\<appname\> (CLI).
+         * Unter Windows: \%APPDATA\%/\<appname\>.
          * 
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
@@ -90,9 +90,9 @@ namespace pfadfinder
         /**
          * @brief Gibt das Benutzer-spezifische Cache-Verzeichnis zurück.
          * 
-         * Unter Linux: ~/.cache/\\<appname\\>.
-         * Unter macOS: ~/Library/Caches/\\<appname\\> (Bundle) oder ~/.cache/\\<appname\\> (CLI).
-         * Unter Windows: \\%LOCALAPPDATA\\%/\\<appname\\>/Cache.
+         * Unter Linux: ~/.cache/\<appname\>.
+         * Unter macOS: ~/Library/Caches/\<appname\> (Bundle) oder ~/.cache/\<appname\> (CLI).
+         * Unter Windows: \%LOCALAPPDATA\%/\<appname\>/Cache.
          * 
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
@@ -104,9 +104,9 @@ namespace pfadfinder
         /**
          * @brief Gibt das Benutzer-spezifische Log-Verzeichnis zurück.
          * 
-         * Unter Linux: ~/.local/state/\\<appname\\>/log.
-         * Unter macOS: ~/Library/Logs/\\<appname\\> (Bundle) oder ~/.local/state/\\<appname\\>/log (CLI).
-         * Unter Windows: \\%LOCALAPPDATA\\%/\\<appname\\>/Logs.
+         * Unter Linux: ~/.local/state/\<appname\>/log.
+         * Unter macOS: ~/Library/Logs/\<appname\> (Bundle) oder ~/.local/state/\<appname\>/log (CLI).
+         * Unter Windows: \%LOCALAPPDATA\%/\<appname\>/Logs.
          * 
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
@@ -118,9 +118,9 @@ namespace pfadfinder
         /**
          * @brief Gibt das temporäre Verzeichnis zurück.
          * 
-         * Unter Linux: /tmp/\\<appname\\> oder systemweites Temp-Verzeichnis.
-         * Unter macOS: /tmp/\\<appname\\> oder ~/Library/Caches/TemporaryItems/\\<appname\\>.
-         * Unter Windows: \\%TEMP\\%/\\<appname\\>.
+         * Unter Linux: /tmp/\<appname\> oder systemweites Temp-Verzeichnis.
+         * Unter macOS: /tmp/\<appname\> oder ~/Library/Caches/TemporaryItems/\<appname\>.
+         * Unter Windows: \%TEMP\%/\<appname\>.
          * 
          * @param app_name Der Name der Anwendung.
          * @return std::unique_ptr<char[]> Das temporäre Verzeichnis als C-Zeichenkette oder nullptr.
@@ -137,9 +137,9 @@ namespace pfadfinder
         /**
          * @brief Gibt das geteilte Konfigurationsverzeichnis zurück.
          * 
-         * Unter Linux: /etc/\\<appname\\>.
-         * Unter macOS: /Library/Preferences/\\<appname\\>.
-         * Unter Windows: \\%ALLUSERSAPPDATA\\%/\\<appname\\>.
+         * Unter Linux: /etc/\<appname\>.
+         * Unter macOS: /Library/Preferences/\<appname\>.
+         * Unter Windows: \%ALLUSERSAPPDATA\%/\<appname\>.
          * 
          * @param app_name Der Name der Anwendung.
          * @return std::unique_ptr<char[]> Das geteilte Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
