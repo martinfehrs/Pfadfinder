@@ -13,6 +13,7 @@
  *
  * All methods are exception-free (noexcept) and return the path as a dynamically
  * allocated, null-terminated C string of arbitrary length. nullptr is returned on failure.
+ * The exe_dir and app_name parameters are also passed as null-terminated C strings and must not be nullptr.
  *
  * @note The character type of the C string is std::filesystem::path::value_type
  *       (char on Unix, wchar_t on Windows), so the result converts directly into a
@@ -34,83 +35,83 @@
  */
 
 /**
- * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::static_data_dir(const fs::path&, const std::string&) const noexcept
+ * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::static_data_dir(const fs::path::value_type*, const char*) const noexcept
  * @brief Returns the static data directory of the application.
  *
  * On Linux: /usr/share/\<appname\> (derived from the binary directory).
  * On macOS: Resources directory for bundled applications, otherwise share directory.
  * On Windows: Same as the binary directory.
  *
- * @param exe_dir The directory of the executable file.
- * @param app_name The name of the application.
+ * @param exe_dir The directory of the executable file as a null-terminated C string (fs::path::value_type, not nullptr).
+ * @param app_name The name of the application as a null-terminated C string (UTF-8 on Windows, not nullptr).
  * @return std::unique_ptr<fs::path::value_type[]> The static data directory as a C string, or nullptr.
  */
 
 /**
- * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::data_dir(const fs::path&, const std::string&) const noexcept
+ * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::data_dir(const fs::path::value_type*, const char*) const noexcept
  * @brief Returns the user-specific data directory of the application.
  *
  * On Linux: ~/.local/share/\<appname\>.
  * On macOS: ~/Library/Application Support/\<appname\> (Bundle) or ~/.local/share/\<appname\> (CLI).
  * On Windows: %APPDATA%/\<appname\>.
  *
- * @param exe_dir The directory of the executable file.
- * @param app_name The name of the application.
+ * @param exe_dir The directory of the executable file as a null-terminated C string (fs::path::value_type, not nullptr).
+ * @param app_name The name of the application as a null-terminated C string (UTF-8 on Windows, not nullptr).
  * @return std::unique_ptr<fs::path::value_type[]> The user-specific data directory as a C string, or nullptr.
  * @note The XDG environment variables are not respected.
  */
 
 /**
- * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::user_config_dir(const fs::path&, const std::string&) const noexcept
+ * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::user_config_dir(const fs::path::value_type*, const char*) const noexcept
  * @brief Returns the user-specific configuration directory of the application.
  *
  * On Linux: ~/.config/\<appname\> (XDG standard).
  * On macOS: ~/Library/Preferences/\<appname\> (Bundle) or ~/.config/\<appname\> (CLI).
  * On Windows: %APPDATA%/\<appname\>.
  *
- * @param exe_dir The directory of the executable file.
- * @param app_name The name of the application.
+ * @param exe_dir The directory of the executable file as a null-terminated C string (fs::path::value_type, not nullptr).
+ * @param app_name The name of the application as a null-terminated C string (UTF-8 on Windows, not nullptr).
  * @return std::unique_ptr<fs::path::value_type[]> The user-specific configuration directory as a C string, or nullptr.
  * @note The XDG environment variables are not respected.
  */
 
 /**
- * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::cache_dir(const fs::path&, const std::string&) const noexcept
+ * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::cache_dir(const fs::path::value_type*, const char*) const noexcept
  * @brief Returns the user-specific cache directory of the application.
  *
  * On Linux: ~/.cache/\<appname\> (XDG standard).
  * On macOS: ~/Library/Caches/\<appname\> (Bundle) or ~/.cache/\<appname\> (CLI).
  * On Windows: %LOCALAPPDATA%/\<appname\>/Cache.
  *
- * @param exe_dir The directory of the executable file.
- * @param app_name The name of the application.
+ * @param exe_dir The directory of the executable file as a null-terminated C string (fs::path::value_type, not nullptr).
+ * @param app_name The name of the application as a null-terminated C string (UTF-8 on Windows, not nullptr).
  * @return std::unique_ptr<fs::path::value_type[]> The user-specific cache directory as a C string, or nullptr.
  * @note The XDG environment variables are not respected.
  */
 
 /**
- * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::log_dir(const fs::path&, const std::string&) const noexcept
+ * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::log_dir(const fs::path::value_type*, const char*) const noexcept
  * @brief Returns the user-specific log directory of the application.
  *
  * On Linux: ~/.local/state/\<appname\>/log (XDG standard).
  * On macOS: ~/Library/Logs/\<appname\> (Bundle) or ~/.local/state/\<appname\>/log (CLI).
  * On Windows: %LOCALAPPDATA%/\<appname\>/Logs.
  *
- * @param exe_dir The directory of the executable file.
- * @param app_name The name of the application.
+ * @param exe_dir The directory of the executable file as a null-terminated C string (fs::path::value_type, not nullptr).
+ * @param app_name The name of the application as a null-terminated C string (UTF-8 on Windows, not nullptr).
  * @return std::unique_ptr<fs::path::value_type[]> The user-specific log directory as a C string, or nullptr.
  * @note The XDG environment variables are not respected.
  */
 
 /**
- * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::temp_dir(const std::string&) const noexcept
+ * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::temp_dir(const char*) const noexcept
  * @brief Returns the temporary directory of the application.
  *
  * On Linux: /tmp/\<appname\> or system-wide temp directory.
  * On macOS: /tmp/\<appname\> or ~/Library/Caches/TemporaryItems/\<appname\>.
  * On Windows: %TEMP%/\<appname\>.
  *
- * @param app_name The name of the application.
+ * @param app_name The name of the application as a null-terminated C string (UTF-8 on Windows, not nullptr).
  * @return std::unique_ptr<fs::path::value_type[]> The temporary directory as a C string, or nullptr.
  * @note The XDG environment variables are not respected.
  */
@@ -122,14 +123,14 @@
  */
 
 /**
- * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::shared_config_dir(const std::string&) const noexcept
+ * @fn virtual std::unique_ptr<fs::path::value_type[]> pfadfinder::system_environment::shared_config_dir(const char*) const noexcept
  * @brief Returns the shared configuration directory.
  *
  * On Linux: /etc/\<appname\>.
  * On macOS: /Library/Preferences/\<appname\>.
  * On Windows: %ALLUSERSAPPDATA%/\<appname\>.
  *
- * @param app_name The name of the application.
+ * @param app_name The name of the application as a null-terminated C string (UTF-8 on Windows, not nullptr).
  * @return std::unique_ptr<fs::path::value_type[]> The shared configuration directory as a C string, or nullptr.
  *
  * @note Linux backend only allows reading from /etc (least common denominator).

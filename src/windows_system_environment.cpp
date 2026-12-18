@@ -125,11 +125,11 @@ namespace
      * @param app_name Der Name der Anwendung (UTF-8-kodiert).
      * @return std::unique_ptr<fs::path::value_type[]> Der zusammengesetzte Pfad oder nullptr bei Misserfolg.
      */
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> env_dir_with_app(const wchar_t* name, const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> env_dir_with_app(const wchar_t* name, const char* app_name) noexcept
     {
         auto base = get_environment_variable(name);
 
-        if (!base)
+        if (!base || !app_name)
             return nullptr;
 
         auto wide_app = utf8_to_wide(app_name);
@@ -180,12 +180,15 @@ namespace pfadfinder
         }
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::static_data_dir(const fs::path& exe_dir, [[maybe_unused]] const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::static_data_dir(const fs::path::value_type* exe_dir, [[maybe_unused]] const char* app_name) const noexcept
     {
         try
         {
-            // native() liefert unter Windows die wide-Zeichenkette des Pfades
-            return make_c_string(exe_dir.native());
+            if (!exe_dir)
+                return nullptr;
+
+            // exe_dir ist unter Windows bereits die wide C-Zeichenkette
+            return make_c_string(exe_dir);
         }
         catch (...)
         {
@@ -193,17 +196,17 @@ namespace pfadfinder
         }
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::data_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::data_dir([[maybe_unused]] const fs::path::value_type* exe_dir, const char* app_name) const noexcept
     {
         return env_dir_with_app(L"APPDATA", app_name);
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::user_config_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::user_config_dir([[maybe_unused]] const fs::path::value_type* exe_dir, const char* app_name) const noexcept
     {
         return env_dir_with_app(L"APPDATA", app_name);
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::cache_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::cache_dir([[maybe_unused]] const fs::path::value_type* exe_dir, const char* app_name) const noexcept
     {
         auto result = env_dir_with_app(L"LOCALAPPDATA", app_name);
 
@@ -213,7 +216,7 @@ namespace pfadfinder
         return join_path(result.get(), L"Cache");
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::log_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::log_dir([[maybe_unused]] const fs::path::value_type* exe_dir, const char* app_name) const noexcept
     {
         auto result = env_dir_with_app(L"LOCALAPPDATA", app_name);
 
@@ -223,7 +226,7 @@ namespace pfadfinder
         return join_path(result.get(), L"Logs");
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::temp_dir(const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::temp_dir(const char* app_name) const noexcept
     {
         return env_dir_with_app(L"TEMP", app_name);
     }
@@ -233,7 +236,7 @@ namespace pfadfinder
         return get_environment_variable(L"USERPROFILE");
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::shared_config_dir(const std::string& app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::shared_config_dir(const char* app_name) const noexcept
     {
         return env_dir_with_app(L"ALLUSERSAPPDATA", app_name);
     }

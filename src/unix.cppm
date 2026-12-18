@@ -58,10 +58,13 @@ namespace pfadfinder
         return make_c_string(home);
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_temp_dir(const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_temp_dir(const char* app_name) noexcept
     {
         try
         {
+            if (!app_name)
+                return nullptr;
+
             std::error_code ec;
             const auto temp = fs::temp_directory_path(ec);
 
@@ -76,10 +79,13 @@ namespace pfadfinder
         }
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_data_dir(const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_data_dir(const char* app_name) noexcept
     {
         try
         {
+            if (!app_name)
+                return nullptr;
+
             auto home = get_home_dir();
             if (!home)
                 return nullptr;
@@ -92,10 +98,13 @@ namespace pfadfinder
         }
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_config_dir(const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_config_dir(const char* app_name) noexcept
     {
         try
         {
+            if (!app_name)
+                return nullptr;
+
             auto home = get_home_dir();
             if (!home)
                 return nullptr;
@@ -108,10 +117,13 @@ namespace pfadfinder
         }
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_cache_dir(const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_cache_dir(const char* app_name) noexcept
     {
         try
         {
+            if (!app_name)
+                return nullptr;
+
             auto home = get_home_dir();
             if (!home)
                 return nullptr;
@@ -124,10 +136,13 @@ namespace pfadfinder
         }
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_log_dir(const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_log_dir(const char* app_name) noexcept
     {
         try
         {
+            if (!app_name)
+                return nullptr;
+
             auto home = get_home_dir();
             if (!home)
                 return nullptr;
@@ -140,11 +155,14 @@ namespace pfadfinder
         }
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_static_data_dir(const fs::path& exe_dir, const std::string& app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_static_data_dir(const fs::path::value_type* exe_dir, const char* app_name) noexcept
     {
         try
         {
-            return make_c_string((exe_dir.parent_path() / "share" / app_name).string());
+            if (!exe_dir || !app_name)
+                return nullptr;
+
+            return make_c_string((fs::path{ exe_dir }.parent_path() / "share" / app_name).string());
         }
         catch (...)
         {

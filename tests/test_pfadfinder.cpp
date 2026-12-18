@@ -60,32 +60,32 @@ namespace test_backend
             return make_test_c_string((base_temp_dir / "bin" / "test_app").string());
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> static_data_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> static_data_dir(const fs::path::value_type* /*exe_dir*/, const char* app_name) const noexcept override
         {
             return make_test_c_string((base_temp_dir / "share" / app_name).string());
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> data_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> data_dir(const fs::path::value_type* /*exe_dir*/, const char* app_name) const noexcept override
         {
             return make_test_c_string((base_temp_dir / "home" / ".local" / "share" / app_name).string());
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> user_config_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> user_config_dir(const fs::path::value_type* /*exe_dir*/, const char* app_name) const noexcept override
         {
             return make_test_c_string((base_temp_dir / "home" / ".config" / app_name).string());
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> cache_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> cache_dir(const fs::path::value_type* /*exe_dir*/, const char* app_name) const noexcept override
         {
             return make_test_c_string((base_temp_dir / "home" / ".cache" / app_name).string());
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> log_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> log_dir(const fs::path::value_type* /*exe_dir*/, const char* app_name) const noexcept override
         {
             return make_test_c_string((base_temp_dir / "home" / ".local" / "state" / app_name / "log").string());
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> temp_dir(const std::string& app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> temp_dir(const char* app_name) const noexcept override
         {
             return make_test_c_string((base_temp_dir / "tmp" / app_name).string());
         }
@@ -95,7 +95,7 @@ namespace test_backend
             return make_test_c_string((base_temp_dir / "home").string());
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> shared_config_dir(const std::string& app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> shared_config_dir(const char* app_name) const noexcept override
         {
             return make_test_c_string((base_temp_dir / "var" / "lib" / app_name).string());
         }
