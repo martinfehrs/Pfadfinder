@@ -60,31 +60,31 @@ namespace pfadfinder
         }
 
         /** @brief Zugriff auf den Pfad an der Stelle index (ohne Bereichsprüfung). */
-        const_reference operator[](size_type index) const
+        [[nodiscard]] const_reference operator[](size_type index) const
         {
             return elements[index];
         }
 
         /** @brief Gibt einen konstanten Iterator auf das erste Element zurück. */
-        const_iterator begin() const noexcept
+        [[nodiscard]] const_iterator begin() const noexcept
         {
             return elements.data();
         }
 
         /** @brief Gibt einen konstanten Iterator auf das erste Element zurück. */
-        const_iterator cbegin() const noexcept
+        [[nodiscard]] const_iterator cbegin() const noexcept
         {
             return elements.data();
         }
 
         /** @brief Gibt einen konstanten Iterator auf das Ende (Element hinter dem letzten) zurück. */
-        const_iterator end() const noexcept
+        [[nodiscard]] const_iterator end() const noexcept
         {
             return std::next(elements.data(), static_cast<std::ptrdiff_t>(count));
         }
 
         /** @brief Gibt einen konstanten Iterator auf das Ende zurück. */
-        const_iterator cend() const noexcept
+        [[nodiscard]] const_iterator cend() const noexcept
         {
             return std::next(elements.data(), static_cast<std::ptrdiff_t>(count));
         }
