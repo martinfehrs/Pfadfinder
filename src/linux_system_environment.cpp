@@ -12,6 +12,7 @@ module;
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 module pfadfinder;
 
@@ -23,13 +24,27 @@ namespace pfadfinder
 {
     std::optional<fs::path> default_system_environment::executable_path() const
     {
-        std::array<char, PATH_MAX> path{};
-        ssize_t len = readlink("/proc/self/exe", path.data(), std::size(path) - 1);
+        // Wachstums-Schleife: readlink trunkiert bei zu kleinem Puffer und liefert dann
+        // die volle Puffergroesse zurueck — das signalisiert die Trunkierung
+        std::size_t buffer_size = PATH_MAX;
 
-        if (len == -1)
-            return std::nullopt;
+        for (;;)
+        {
+            std::vector<char> buffer(buffer_size);
+            const ssize_t len = readlink("/proc/self/exe", buffer.data(), buffer.size() - 1);
 
-        return fs::path{ path.data() };
+            if (len == -1)
+                return std::nullopt;
+
+            // readlink liefert keinen NUL-Terminator
+            if (static_cast<std::size_t>(len) < buffer.size() - 1)
+                return fs::path{ buffer.data(), buffer.data() + len };
+
+            if (buffer_size >= (1U << 20))
+                return std::nullopt;
+
+            buffer_size *= 2;
+        }
     }
 
     fs::path default_system_environment::static_data_dir(const fs::path& exe_dir, const std::string& app_name) const
