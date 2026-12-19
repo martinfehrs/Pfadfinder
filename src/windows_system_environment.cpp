@@ -47,20 +47,20 @@ namespace pfadfinder
         }
     }
 
-    fs::path default_system_environment::static_data_dir(const fs::path& exe_dir, const std::string& app_name) const
+    fs::path default_system_environment::static_data_dir(const fs::path& exe_dir, [[maybe_unused]] const std::string& app_name) const
     {
         return exe_dir;
     }
 
     std::optional<fs::path> default_system_environment::data_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const
     {
-        DWORD size = GetEnvironmentVariableA("APPDATA", nullptr, 0);
+        DWORD size = GetEnvironmentVariableW(L"APPDATA", nullptr, 0);
 
         if (size == 0)
             return std::nullopt;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("APPDATA", buffer.data(), size) == 0)
+        std::wstring buffer(size - 1, L'\0');
+        if (GetEnvironmentVariableW(L"APPDATA", buffer.data(), size) == 0)
             return std::nullopt;
 
         return fs::path{ buffer } / app_name;
@@ -68,13 +68,13 @@ namespace pfadfinder
 
     std::optional<fs::path> default_system_environment::user_config_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const
     {
-        DWORD size = GetEnvironmentVariableA("APPDATA", nullptr, 0);
+        DWORD size = GetEnvironmentVariableW(L"APPDATA", nullptr, 0);
 
         if (size == 0)
             return std::nullopt;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("APPDATA", buffer.data(), size) == 0)
+        std::wstring buffer(size - 1, L'\0');
+        if (GetEnvironmentVariableW(L"APPDATA", buffer.data(), size) == 0)
             return std::nullopt;
 
         return fs::path{ buffer } / app_name;
@@ -82,13 +82,13 @@ namespace pfadfinder
 
     std::optional<fs::path> default_system_environment::cache_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const
     {
-        DWORD size = GetEnvironmentVariableA("LOCALAPPDATA", nullptr, 0);
+        DWORD size = GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
 
         if (size == 0)
             return std::nullopt;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("LOCALAPPDATA", buffer.data(), size) == 0)
+        std::wstring buffer(size - 1, L'\0');
+        if (GetEnvironmentVariableW(L"LOCALAPPDATA", buffer.data(), size) == 0)
             return std::nullopt;
 
         return fs::path{ buffer } / app_name / "Cache";
@@ -96,13 +96,13 @@ namespace pfadfinder
 
     std::optional<fs::path> default_system_environment::log_dir([[maybe_unused]] const fs::path& exe_dir, const std::string& app_name) const
     {
-        DWORD size = GetEnvironmentVariableA("LOCALAPPDATA", nullptr, 0);
+        DWORD size = GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
 
         if (size == 0)
             return std::nullopt;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("LOCALAPPDATA", buffer.data(), size) == 0)
+        std::wstring buffer(size - 1, L'\0');
+        if (GetEnvironmentVariableW(L"LOCALAPPDATA", buffer.data(), size) == 0)
             return std::nullopt;
 
         return fs::path{ buffer } / app_name / "Logs";
@@ -110,13 +110,13 @@ namespace pfadfinder
 
     std::optional<fs::path> default_system_environment::temp_dir(const std::string& app_name) const
     {
-        DWORD size = GetEnvironmentVariableA("TEMP", nullptr, 0);
+        DWORD size = GetEnvironmentVariableW(L"TEMP", nullptr, 0);
 
         if (size == 0)
             return std::nullopt;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("TEMP", buffer.data(), size) == 0)
+        std::wstring buffer(size - 1, L'\0');
+        if (GetEnvironmentVariableW(L"TEMP", buffer.data(), size) == 0)
             return std::nullopt;
 
         return fs::path{ buffer } / app_name;
@@ -124,13 +124,13 @@ namespace pfadfinder
 
     std::optional<fs::path> default_system_environment::home_dir() const
     {
-        DWORD size = GetEnvironmentVariableA("USERPROFILE", nullptr, 0);
+        DWORD size = GetEnvironmentVariableW(L"USERPROFILE", nullptr, 0);
 
         if (size == 0)
             return std::nullopt;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("USERPROFILE", buffer.data(), size) == 0)
+        std::wstring buffer(size - 1, L'\0');
+        if (GetEnvironmentVariableW(L"USERPROFILE", buffer.data(), size) == 0)
             return std::nullopt;
 
         return fs::path{ buffer };
@@ -138,13 +138,13 @@ namespace pfadfinder
 
     std::optional<fs::path> default_system_environment::shared_config_dir(const std::string& app_name) const
     {
-        DWORD size = GetEnvironmentVariableA("ALLUSERSAPPDATA", nullptr, 0);
+        DWORD size = GetEnvironmentVariableW(L"ALLUSERSAPPDATA", nullptr, 0);
 
         if (size == 0)
             return std::nullopt;
 
-        std::string buffer(size - 1, '\0');
-        if (GetEnvironmentVariableA("ALLUSERSAPPDATA", buffer.data(), size) == 0)
+        std::wstring buffer(size - 1, L'\0');
+        if (GetEnvironmentVariableW(L"ALLUSERSAPPDATA", buffer.data(), size) == 0)
             return std::nullopt;
 
         return fs::path{ buffer } / app_name;
