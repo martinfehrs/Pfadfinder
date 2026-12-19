@@ -115,8 +115,11 @@ namespace pfadfinder
         return make_c_string(home);
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_temp_dir(std::string_view app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_temp_dir(const char* app_name) noexcept
     {
+        if (!app_name)
+            return nullptr;
+
         std::error_code ec;
         const auto temp = fs::temp_directory_path(ec);
 
@@ -126,8 +129,11 @@ namespace pfadfinder
         return join_path_c_string(temp.native(), app_name);
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_data_dir(std::string_view app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_data_dir(const char* app_name) noexcept
     {
+        if (!app_name)
+            return nullptr;
+
         auto home = get_home_dir();
         if (!home)
             return nullptr;
@@ -135,8 +141,11 @@ namespace pfadfinder
         return concat_c_strings({ home.get(), "/.local/share/", app_name });
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_config_dir(std::string_view app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_config_dir(const char* app_name) noexcept
     {
+        if (!app_name)
+            return nullptr;
+
         auto home = get_home_dir();
         if (!home)
             return nullptr;
@@ -144,8 +153,11 @@ namespace pfadfinder
         return concat_c_strings({ home.get(), "/.config/", app_name });
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_cache_dir(std::string_view app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_cache_dir(const char* app_name) noexcept
     {
+        if (!app_name)
+            return nullptr;
+
         auto home = get_home_dir();
         if (!home)
             return nullptr;
@@ -153,8 +165,11 @@ namespace pfadfinder
         return concat_c_strings({ home.get(), "/.cache/", app_name });
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_log_dir(std::string_view app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_user_log_dir(const char* app_name) noexcept
     {
+        if (!app_name)
+            return nullptr;
+
         auto home = get_home_dir();
         if (!home)
             return nullptr;
@@ -162,8 +177,11 @@ namespace pfadfinder
         return concat_c_strings({ home.get(), "/.local/state/", app_name, "/log" });
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_static_data_dir(std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) noexcept
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> get_unix_static_data_dir(const fs::path::value_type* exe_dir, const char* app_name) noexcept
     {
+        if (!exe_dir || !app_name)
+            return nullptr;
+
         return concat_c_strings({ parent_dir_of(exe_dir), "/share/", app_name });
     }
 }

@@ -9,7 +9,6 @@ module;
 #include <filesystem>
 #include <memory>
 #include <string>
-#include <string_view>
 
 export module pfadfinder:system_environment;
 
@@ -28,7 +27,7 @@ namespace pfadfinder
      * Alle Methoden sind ausnahmefrei (noexcept) und liefern den Pfad als dynamisch
      * alloziierte, nullterminierte C-Zeichenkette beliebiger Länge zurück. Bei Misserfolg
      * wird nullptr zurückgegeben. Auch die Parameter exe_dir und app_name werden als
-     * std::basic_string_view<fs::path::value_type> bzw. std::string_view übergeben.
+     * nullterminierte C-Zeichenketten übergeben und dürfen nicht nullptr sein.
      *
      * @note Da die Methoden noexcept sind, dürfen die Implementierungen keine werfenden
      *       Operationen verwenden (keine fs::path-Operationen, keine std::string-
@@ -65,11 +64,11 @@ namespace pfadfinder
          * Unter macOS: Resources-Verzeichnis bei gebündelten Anwendungen, sonst share-Verzeichnis.
          * Unter Windows: Gleich dem Binärverzeichnis.
          * 
-         * @param exe_dir Das Verzeichnis der ausführbaren Datei als std::basic_string_view<fs::path::value_type>.
-         * @param app_name Der Name der Anwendung als std::string_view (UTF-8 unter Windows).
+         * @param exe_dir Das Verzeichnis der ausführbaren Datei als nullterminierte C-Zeichenkette (fs::path::value_type, nicht nullptr).
+         * @param app_name Der Name der Anwendung als nullterminierte C-Zeichenkette (UTF-8 unter Windows, nicht nullptr).
          * @return std::unique_ptr<fs::path::value_type[]> Das statische Datenverzeichnis als C-Zeichenkette oder nullptr.
          */
-        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> static_data_dir(std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> static_data_dir(const fs::path::value_type* exe_dir, const char* app_name) const noexcept;
 
         /**
          * @brief Gibt das Benutzer-Datenverzeichnis zurück.
@@ -78,11 +77,11 @@ namespace pfadfinder
          * Unter macOS: ~/Library/Application Support/\<appname\> (Bundle) oder ~/.local/share/\<appname\> (CLI).
          * Unter Windows: \%APPDATA\%/\<appname\>.
          * 
-         * @param exe_dir Das Verzeichnis der ausführbaren Datei als std::basic_string_view<fs::path::value_type>.
-         * @param app_name Der Name der Anwendung als std::string_view (UTF-8 unter Windows).
+         * @param exe_dir Das Verzeichnis der ausführbaren Datei als nullterminierte C-Zeichenkette (fs::path::value_type, nicht nullptr).
+         * @param app_name Der Name der Anwendung als nullterminierte C-Zeichenkette (UTF-8 unter Windows, nicht nullptr).
          * @return std::unique_ptr<fs::path::value_type[]> Das Benutzer-Datenverzeichnis als C-Zeichenkette oder nullptr.
          */
-        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> data_dir(std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> data_dir(const fs::path::value_type* exe_dir, const char* app_name) const noexcept;
 
         /**
          * @brief Gibt das Benutzer-spezifische Konfigurationsverzeichnis zurück.
@@ -91,12 +90,12 @@ namespace pfadfinder
          * Unter macOS: ~/Library/Preferences/\<appname\> (Bundle) oder ~/.config/\<appname\> (CLI).
          * Unter Windows: \%APPDATA\%/\<appname\>.
          * 
-         * @param exe_dir Das Verzeichnis der ausführbaren Datei als std::basic_string_view<fs::path::value_type>.
-         * @param app_name Der Name der Anwendung als std::string_view (UTF-8 unter Windows).
+         * @param exe_dir Das Verzeichnis der ausführbaren Datei als nullterminierte C-Zeichenkette (fs::path::value_type, nicht nullptr).
+         * @param app_name Der Name der Anwendung als nullterminierte C-Zeichenkette (UTF-8 unter Windows, nicht nullptr).
          * @return std::unique_ptr<fs::path::value_type[]> Das Benutzer-spezifische Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> user_config_dir(std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> user_config_dir(const fs::path::value_type* exe_dir, const char* app_name) const noexcept;
 
         /**
          * @brief Gibt das Benutzer-spezifische Cache-Verzeichnis zurück.
@@ -105,12 +104,12 @@ namespace pfadfinder
          * Unter macOS: ~/Library/Caches/\<appname\> (Bundle) oder ~/.cache/\<appname\> (CLI).
          * Unter Windows: \%LOCALAPPDATA\%/\<appname\>/Cache.
          * 
-         * @param exe_dir Das Verzeichnis der ausführbaren Datei als std::basic_string_view<fs::path::value_type>.
-         * @param app_name Der Name der Anwendung als std::string_view (UTF-8 unter Windows).
+         * @param exe_dir Das Verzeichnis der ausführbaren Datei als nullterminierte C-Zeichenkette (fs::path::value_type, nicht nullptr).
+         * @param app_name Der Name der Anwendung als nullterminierte C-Zeichenkette (UTF-8 unter Windows, nicht nullptr).
          * @return std::unique_ptr<fs::path::value_type[]> Das Benutzer-spezifische Cache-Verzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> cache_dir(std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> cache_dir(const fs::path::value_type* exe_dir, const char* app_name) const noexcept;
 
         /**
          * @brief Gibt das Benutzer-spezifische Log-Verzeichnis zurück.
@@ -119,12 +118,12 @@ namespace pfadfinder
          * Unter macOS: ~/Library/Logs/\<appname\> (Bundle) oder ~/.local/state/\<appname\>/log (CLI).
          * Unter Windows: \%LOCALAPPDATA\%/\<appname\>/Logs.
          * 
-         * @param exe_dir Das Verzeichnis der ausführbaren Datei als std::basic_string_view<fs::path::value_type>.
-         * @param app_name Der Name der Anwendung als std::string_view (UTF-8 unter Windows).
+         * @param exe_dir Das Verzeichnis der ausführbaren Datei als nullterminierte C-Zeichenkette (fs::path::value_type, nicht nullptr).
+         * @param app_name Der Name der Anwendung als nullterminierte C-Zeichenkette (UTF-8 unter Windows, nicht nullptr).
          * @return std::unique_ptr<fs::path::value_type[]> Das Benutzer-spezifische Log-Verzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> log_dir(std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> log_dir(const fs::path::value_type* exe_dir, const char* app_name) const noexcept;
 
         /**
          * @brief Gibt das temporäre Verzeichnis zurück.
@@ -133,11 +132,11 @@ namespace pfadfinder
          * Unter macOS: /tmp/\<appname\> oder ~/Library/Caches/TemporaryItems/\<appname\>.
          * Unter Windows: \%TEMP\%/\<appname\>.
          * 
-         * @param app_name Der Name der Anwendung als std::string_view (UTF-8 unter Windows).
+         * @param app_name Der Name der Anwendung als nullterminierte C-Zeichenkette (UTF-8 unter Windows, nicht nullptr).
          * @return std::unique_ptr<fs::path::value_type[]> Das temporäre Verzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> temp_dir(std::string_view app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> temp_dir(const char* app_name) const noexcept;
 
         /**
          * @brief Gibt das Home-Verzeichnis des Benutzers zurück.
@@ -152,11 +151,11 @@ namespace pfadfinder
          * Unter macOS: /Library/Preferences/\<appname\>.
          * Unter Windows: \%ALLUSERSAPPDATA\%/\<appname\>.
          * 
-         * @param app_name Der Name der Anwendung als std::string_view (UTF-8 unter Windows).
+         * @param app_name Der Name der Anwendung als nullterminierte C-Zeichenkette (UTF-8 unter Windows, nicht nullptr).
          * @return std::unique_ptr<fs::path::value_type[]> Das geteilte Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
          * 
          * @note Linux-Backend erlaubt nur Lesen von /etc (kleinster gemeinsamer Nenner).
          */
-        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> shared_config_dir(std::string_view app_name) const noexcept;
+        [[nodiscard]] virtual std::unique_ptr<fs::path::value_type[]> shared_config_dir(const char* app_name) const noexcept;
     };
 }

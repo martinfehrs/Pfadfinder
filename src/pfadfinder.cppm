@@ -12,7 +12,6 @@ module;
 
 #include <filesystem>
 #include <string>
-#include <string_view>
 #include <optional>
 #include <utility>
 
@@ -796,7 +795,7 @@ namespace pfadfinder
                 auto exe_dir = get_executable_dir();
                 if (!exe_dir.has_value())
                     return std::nullopt;
-                auto str = system_env.static_data_dir(exe_dir->native(), app_name);
+                auto str = system_env.static_data_dir(exe_dir->c_str(), app_name.c_str());
                 if (str)
                     cached_static_data_dir = to_fs_path(str.get());
             }
@@ -814,7 +813,7 @@ namespace pfadfinder
                 auto exe_dir = get_executable_dir();
                 if (!exe_dir.has_value())
                     return std::nullopt;
-                auto str = system_env.data_dir(exe_dir->native(), app_name);
+                auto str = system_env.data_dir(exe_dir->c_str(), app_name.c_str());
                 if (str)
                     cached_data_dir = to_fs_path(str.get());
                 return cached_data_dir;
@@ -833,7 +832,7 @@ namespace pfadfinder
                 auto exe_dir = get_executable_dir();
                 if (!exe_dir.has_value())
                     return std::nullopt;
-                auto str = system_env.user_config_dir(exe_dir->native(), app_name);
+                auto str = system_env.user_config_dir(exe_dir->c_str(), app_name.c_str());
                 if (str)
                     cached_user_config_dir = to_fs_path(str.get());
                 return cached_user_config_dir;
@@ -852,7 +851,7 @@ namespace pfadfinder
                 auto exe_dir = get_executable_dir();
                 if (!exe_dir.has_value())
                     return std::nullopt;
-                auto str = system_env.cache_dir(exe_dir->native(), app_name);
+                auto str = system_env.cache_dir(exe_dir->c_str(), app_name.c_str());
                 if (str)
                     cached_cache_dir = to_fs_path(str.get());
                 return cached_cache_dir;
@@ -871,7 +870,7 @@ namespace pfadfinder
                 auto exe_dir = get_executable_dir();
                 if (!exe_dir.has_value())
                     return std::nullopt;
-                auto str = system_env.log_dir(exe_dir->native(), app_name);
+                auto str = system_env.log_dir(exe_dir->c_str(), app_name.c_str());
                 if (str)
                     cached_log_dir = to_fs_path(str.get());
                 return cached_log_dir;
@@ -887,7 +886,7 @@ namespace pfadfinder
         {
             if (!cached_temp_dir.has_value())
             {
-                auto str = system_env.temp_dir(app_name);
+                auto str = system_env.temp_dir(app_name.c_str());
                 if (str)
                     cached_temp_dir = to_fs_path(str.get());
                 return cached_temp_dir;
@@ -903,7 +902,7 @@ namespace pfadfinder
         {
             if (!cached_shared_config_dir.has_value())
             {
-                auto str = system_env.shared_config_dir(app_name);
+                auto str = system_env.shared_config_dir(app_name.c_str());
                 if (str)
                     cached_shared_config_dir = to_fs_path(str.get());
                 return cached_shared_config_dir;
