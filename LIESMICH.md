@@ -232,28 +232,32 @@ namespace fs = std::filesystem;
 
 struct my_custom_environment : pfadfinder::default_system_environment
 {
-    [[nodiscard]] std::optional<fs::path> user_config_dir(const fs::path&, const std::string& app_name) const override
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> make_path(const std::string& suffix) const
     {
         auto home = default_system_environment::home_dir();
-        if (!home.has_value())
-            return std::nullopt;
-        return *home / std::format(".{}", app_name);
+        if (!home)
+            return nullptr;
+        const fs::path result = fs::path{ home.get() } / suffix;
+        const auto native = result.native();
+        auto buffer = std::make_unique<fs::path::value_type[]>(native.size() + 1);
+        std::copy(native.begin(), native.end(), buffer.get());
+        buffer[native.size()] = fs::path::value_type{};
+        return buffer;
     }
 
-    [[nodiscard]] std::optional<fs::path> data_dir(const fs::path&, const std::string& app_name) const override
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> user_config_dir(std::basic_string_view<fs::path::value_type>, std::string_view app_name) const override
     {
-        auto home = default_system_environment::home_dir();
-        if (!home.has_value())
-            return std::nullopt;
-        return *home / std::format(".{}", app_name);
+        return make_path(std::format(".{}", app_name));
     }
 
-    [[nodiscard]] std::optional<fs::path> cache_dir(const fs::path&, const std::string& app_name) const override
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> data_dir(std::basic_string_view<fs::path::value_type>, std::string_view app_name) const override
     {
-        auto home = default_system_environment::home_dir();
-        if (!home.has_value())
-            return std::nullopt;
-        return *home / std::format(".{}", app_name);
+        return make_path(std::format(".{}", app_name));
+    }
+
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> cache_dir(std::basic_string_view<fs::path::value_type>, std::string_view app_name) const override
+    {
+        return make_path(std::format(".{}", app_name));
     }
 };
 
