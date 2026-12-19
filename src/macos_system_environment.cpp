@@ -106,7 +106,7 @@ namespace pfadfinder
             return realpath_dynamic(buffer.data());
         }
 
-        return realpath_dynamic(path);
+        return realpath_dynamic(static_cast<const char*>(path));
     }
 
     fs::path default_system_environment::static_data_dir(const fs::path& exe_dir, const std::string& app_name) const

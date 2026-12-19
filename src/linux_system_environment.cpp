@@ -12,6 +12,7 @@ module;
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 module pfadfinder;
@@ -38,7 +39,7 @@ namespace pfadfinder
 
             // readlink liefert keinen NUL-Terminator
             if (static_cast<std::size_t>(len) < buffer.size() - 1)
-                return fs::path{ buffer.data(), buffer.data() + len };
+                return fs::path{ std::string_view{ buffer.data(), static_cast<std::size_t>(len) } };
 
             if (buffer_size >= (1U << 20))
                 return std::nullopt;
