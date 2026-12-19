@@ -22,8 +22,6 @@ namespace pfadfinder
 {
     std::optional<fs::path> default_system_environment::executable_path() const
     {
-        // Wachstums-Schleife: GetModuleFileNameW trunkiert bei zu kleinem Puffer,
-        // ein Rueckgabewert == Puffergroesse signalisiert die Trunkierung
         std::size_t buffer_size = MAX_PATH;
 
         for (;;)
