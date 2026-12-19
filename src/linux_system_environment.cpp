@@ -37,32 +37,32 @@ namespace pfadfinder
         return make_c_string(std::string_view{ path.data(), static_cast<std::size_t>(len) });
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::static_data_dir(const fs::path::value_type* exe_dir, const char* app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::static_data_dir(std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) const noexcept
     {
         return get_unix_static_data_dir(exe_dir, app_name);
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::data_dir([[maybe_unused]] const fs::path::value_type* exe_dir, const char* app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::data_dir([[maybe_unused]] std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) const noexcept
     {
         return get_unix_user_data_dir(app_name);
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::user_config_dir([[maybe_unused]] const fs::path::value_type* exe_dir, const char* app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::user_config_dir([[maybe_unused]] std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) const noexcept
     {
         return get_unix_user_config_dir(app_name);
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::cache_dir([[maybe_unused]] const fs::path::value_type* exe_dir, const char* app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::cache_dir([[maybe_unused]] std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) const noexcept
     {
         return get_unix_user_cache_dir(app_name);
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::log_dir([[maybe_unused]] const fs::path::value_type* exe_dir, const char* app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::log_dir([[maybe_unused]] std::basic_string_view<fs::path::value_type> exe_dir, std::string_view app_name) const noexcept
     {
         return get_unix_user_log_dir(app_name);
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::temp_dir(const char* app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::temp_dir(std::string_view app_name) const noexcept
     {
         return get_temp_dir(app_name);
     }
@@ -72,11 +72,8 @@ namespace pfadfinder
         return get_home_dir();
     }
 
-    std::unique_ptr<fs::path::value_type[]> default_system_environment::shared_config_dir(const char* app_name) const noexcept
+    std::unique_ptr<fs::path::value_type[]> default_system_environment::shared_config_dir(std::string_view app_name) const noexcept
     {
-        if (!app_name)
-            return nullptr;
-
         return concat_c_strings({ "/etc/", app_name });
     }
 }

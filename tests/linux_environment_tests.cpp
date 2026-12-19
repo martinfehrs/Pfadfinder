@@ -35,7 +35,7 @@ TEST_CASE("linux_system_environment::static_data_dir returns correct path")
     auto exe_dir = fs::path("/usr/bin");
     auto app_name = std::string("test_app");
 
-    auto static_dir = backend.static_data_dir(exe_dir.c_str(), app_name.c_str());
+    auto static_dir = backend.static_data_dir(exe_dir.native(), app_name);
     REQUIRE(static_dir != nullptr);
     REQUIRE(fs::path{ static_dir.get() } == fs::path("/usr/share/test_app"));
 }
@@ -46,7 +46,7 @@ TEST_CASE("linux_system_environment::data_dir returns correct path")
     auto exe_dir = fs::path("/usr/bin");
     auto app_name = std::string("test_app");
 
-    auto data_dir = backend.data_dir(exe_dir.c_str(), app_name.c_str());
+    auto data_dir = backend.data_dir(exe_dir.native(), app_name);
 
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
@@ -62,7 +62,7 @@ TEST_CASE("linux_system_environment::user_config_dir returns correct path")
     auto exe_dir = fs::path("/usr/bin");
     auto app_name = std::string("test_app");
 
-    auto config_dir = backend.user_config_dir(exe_dir.c_str(), app_name.c_str());
+    auto config_dir = backend.user_config_dir(exe_dir.native(), app_name);
 
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
@@ -78,7 +78,7 @@ TEST_CASE("linux_system_environment::cache_dir returns correct path")
     auto exe_dir = fs::path("/usr/bin");
     auto app_name = std::string("test_app");
 
-    auto cache_dir = backend.cache_dir(exe_dir.c_str(), app_name.c_str());
+    auto cache_dir = backend.cache_dir(exe_dir.native(), app_name);
 
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
@@ -94,7 +94,7 @@ TEST_CASE("linux_system_environment::log_dir returns correct path")
     auto exe_dir = fs::path("/usr/bin");
     auto app_name = std::string("test_app");
 
-    auto log_dir = backend.log_dir(exe_dir.c_str(), app_name.c_str());
+    auto log_dir = backend.log_dir(exe_dir.native(), app_name);
 
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
@@ -109,7 +109,7 @@ TEST_CASE("linux_system_environment::temp_dir returns correct path")
     pfadfinder::default_system_environment backend;
     auto app_name = std::string("test_app");
 
-    auto temp_dir = backend.temp_dir(app_name.c_str());
+    auto temp_dir = backend.temp_dir(app_name);
 
     auto expected = fs::temp_directory_path() / "test_app";
     REQUIRE(temp_dir != nullptr);
@@ -133,7 +133,7 @@ TEST_CASE("linux_system_environment::shared_config_dir returns /etc path")
     pfadfinder::default_system_environment backend;
     auto app_name = std::string("test_app");
 
-    auto shared_config_dir = backend.shared_config_dir(app_name.c_str());
+    auto shared_config_dir = backend.shared_config_dir(app_name);
     REQUIRE(shared_config_dir != nullptr);
     REQUIRE(fs::path{ shared_config_dir.get() } == fs::path("/etc/test_app"));
 }
@@ -154,7 +154,7 @@ TEST_CASE("linux_system_environment::data_dir returns nullopt when HOME is not s
     home_guard.unset();
 
     pfadfinder::default_system_environment backend;
-    auto result = backend.data_dir(fs::path("/usr/bin").c_str(), "test_app");
+    auto result = backend.data_dir(fs::path("/usr/bin").native(), "test_app");
     REQUIRE(result == nullptr);
 }
 
@@ -164,7 +164,7 @@ TEST_CASE("linux_system_environment::user_config_dir returns nullopt when HOME i
     home_guard.unset();
 
     pfadfinder::default_system_environment backend;
-    auto result = backend.user_config_dir(fs::path("/usr/bin").c_str(), "test_app");
+    auto result = backend.user_config_dir(fs::path("/usr/bin").native(), "test_app");
     REQUIRE(result == nullptr);
 }
 
@@ -174,7 +174,7 @@ TEST_CASE("linux_system_environment::cache_dir returns nullopt when HOME is not 
     home_guard.unset();
 
     pfadfinder::default_system_environment backend;
-    auto result = backend.cache_dir(fs::path("/usr/bin").c_str(), "test_app");
+    auto result = backend.cache_dir(fs::path("/usr/bin").native(), "test_app");
     REQUIRE(result == nullptr);
 }
 
@@ -184,6 +184,6 @@ TEST_CASE("linux_system_environment::log_dir returns nullopt when HOME is not se
     home_guard.unset();
 
     pfadfinder::default_system_environment backend;
-    auto result = backend.log_dir(fs::path("/usr/bin").c_str(), "test_app");
+    auto result = backend.log_dir(fs::path("/usr/bin").native(), "test_app");
     REQUIRE(result == nullptr);
 }

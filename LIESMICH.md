@@ -245,17 +245,17 @@ struct my_custom_environment : pfadfinder::default_system_environment
         return buffer;
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> user_config_dir(const fs::path::value_type*, const char* app_name) const override
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> user_config_dir(std::basic_string_view<fs::path::value_type>, std::string_view app_name) const override
     {
         return make_path(std::format(".{}", app_name));
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> data_dir(const fs::path::value_type*, const char* app_name) const override
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> data_dir(std::basic_string_view<fs::path::value_type>, std::string_view app_name) const override
     {
         return make_path(std::format(".{}", app_name));
     }
 
-    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> cache_dir(const fs::path::value_type*, const char* app_name) const override
+    [[nodiscard]] std::unique_ptr<fs::path::value_type[]> cache_dir(std::basic_string_view<fs::path::value_type>, std::string_view app_name) const override
     {
         return make_path(std::format(".{}", app_name));
     }

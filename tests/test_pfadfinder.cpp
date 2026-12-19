@@ -67,34 +67,34 @@ namespace test_backend
             return make_test_c_string(base_temp_dir + "/bin/test_app");
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> static_data_dir(const fs::path::value_type* /*exe_dir*/, const char* app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> static_data_dir(std::basic_string_view<fs::path::value_type> /*exe_dir*/, std::string_view app_name) const noexcept override
         {
-            return make_test_c_string(base_temp_dir + "/share/" + app_name);
+            return make_test_c_string(base_temp_dir + "/share/" + std::string{ app_name });
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> data_dir(const fs::path::value_type* /*exe_dir*/, const char* app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> data_dir(std::basic_string_view<fs::path::value_type> /*exe_dir*/, std::string_view app_name) const noexcept override
         {
-            return make_test_c_string(base_temp_dir + "/home/.local/share/" + app_name);
+            return make_test_c_string(base_temp_dir + "/home/.local/share/" + std::string{ app_name });
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> user_config_dir(const fs::path::value_type* /*exe_dir*/, const char* app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> user_config_dir(std::basic_string_view<fs::path::value_type> /*exe_dir*/, std::string_view app_name) const noexcept override
         {
-            return make_test_c_string(base_temp_dir + "/home/.config/" + app_name);
+            return make_test_c_string(base_temp_dir + "/home/.config/" + std::string{ app_name });
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> cache_dir(const fs::path::value_type* /*exe_dir*/, const char* app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> cache_dir(std::basic_string_view<fs::path::value_type> /*exe_dir*/, std::string_view app_name) const noexcept override
         {
-            return make_test_c_string(base_temp_dir + "/home/.cache/" + app_name);
+            return make_test_c_string(base_temp_dir + "/home/.cache/" + std::string{ app_name });
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> log_dir(const fs::path::value_type* /*exe_dir*/, const char* app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> log_dir(std::basic_string_view<fs::path::value_type> /*exe_dir*/, std::string_view app_name) const noexcept override
         {
-            return make_test_c_string(base_temp_dir + "/home/.local/state/" + app_name + "/log");
+            return make_test_c_string(base_temp_dir + "/home/.local/state/" + std::string{ app_name } + "/log");
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> temp_dir(const char* app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> temp_dir(std::string_view app_name) const noexcept override
         {
-            return make_test_c_string(base_temp_dir + "/tmp/" + app_name);
+            return make_test_c_string(base_temp_dir + "/tmp/" + std::string{ app_name });
         }
         
         [[nodiscard]] std::unique_ptr<fs::path::value_type[]> home_dir() const noexcept override
@@ -102,9 +102,9 @@ namespace test_backend
             return make_test_c_string(base_temp_dir + "/home");
         }
         
-        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> shared_config_dir(const char* app_name) const noexcept override
+        [[nodiscard]] std::unique_ptr<fs::path::value_type[]> shared_config_dir(std::string_view app_name) const noexcept override
         {
-            return make_test_c_string(base_temp_dir + "/var/lib/" + app_name);
+            return make_test_c_string(base_temp_dir + "/var/lib/" + std::string{ app_name });
         }
     };
 
