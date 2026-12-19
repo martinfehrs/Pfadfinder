@@ -16,6 +16,7 @@ module;
 
 #include <cwchar>
 #include <filesystem>
+#include <limits>
 #include <memory>
 #include <new>
 #include <string_view>
@@ -38,7 +39,8 @@ namespace
         if (!result)
             return nullptr;
 
-        std::wmemcpy(result.get(), str.data(), str.size());
+        if (str.size() > 0)
+            std::wmemcpy(result.get(), str.data(), str.size());
         result[str.size()] = L'\0';
         return result;
     }
@@ -52,6 +54,10 @@ namespace
     {
         if (str.empty())
             return make_c_string(std::wstring_view{});
+
+        // MultiByteToWideChar erwartet int-Längen
+        if (str.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
+            return nullptr;
 
         const int wide_len = MultiByteToWideChar(CP_UTF8, 0, str.data(), static_cast<int>(str.size()), nullptr, 0);
 
@@ -121,11 +127,13 @@ namespace
             return nullptr;
 
         auto* out = result.get();
-        std::wmemcpy(out, b.data(), b.size());
+        if (b.size() > 0)
+            std::wmemcpy(out, b.data(), b.size());
         out += b.size();
         if (need_sep)
             *out++ = L'\\';
-        std::wmemcpy(out, leaf.data(), leaf.size());
+        if (leaf.size() > 0)
+            std::wmemcpy(out, leaf.data(), leaf.size());
         out += leaf.size();
         *out = L'\0';
         return result;

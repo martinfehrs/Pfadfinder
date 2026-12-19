@@ -45,7 +45,8 @@ namespace pfadfinder
         if (!result)
             return nullptr;
 
-        std::memcpy(result.get(), str.data(), str.size());
+        if (str.size() > 0)
+            std::memcpy(result.get(), str.data(), str.size());
         result[str.size()] = '\0';
         return result;
     }
@@ -69,7 +70,8 @@ namespace pfadfinder
         auto* out = result.get();
         for (const auto part : parts)
         {
-            std::memcpy(out, part.data(), part.size());
+            if (part.size() > 0)
+                std::memcpy(out, part.data(), part.size());
             out += part.size();
         }
         *out = '\0';
