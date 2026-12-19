@@ -22,13 +22,29 @@ namespace pfadfinder
 {
     std::optional<fs::path> default_system_environment::executable_path() const
     {
-        wchar_t path[MAX_PATH]{};
+        // Wachstums-Schleife: GetModuleFileNameW trunkiert bei zu kleinem Puffer,
+        // ein Rueckgabewert == Puffergroesse signalisiert die Trunkierung
+        std::size_t buffer_size = MAX_PATH;
 
-        // C-API erwartet Zeiger: expliziter Cast statt implizitem Array-Zerfall
-        if (GetModuleFileNameW(nullptr, static_cast<wchar_t*>(path), MAX_PATH) == 0)
-            return std::nullopt;
+        for (;;)
+        {
+            std::wstring buffer(buffer_size, L'\0');
+            const DWORD len = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer_size));
 
-        return fs::path{ path };
+            if (len == 0)
+                return std::nullopt;
+
+            if (len < buffer_size)
+            {
+                buffer.resize(len);
+                return fs::path{ buffer };
+            }
+
+            if (buffer_size >= 32768)
+                return std::nullopt;
+
+            buffer_size *= 2;
+        }
     }
 
     fs::path default_system_environment::static_data_dir(const fs::path& exe_dir, const std::string& app_name) const

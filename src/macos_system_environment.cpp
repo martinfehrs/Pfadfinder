@@ -9,9 +9,12 @@ module;
 #include <sys/syslimits.h>
 #include <mach-o/dyld.h>
 
+#include <cstdlib>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 module pfadfinder;
 
@@ -68,6 +71,24 @@ namespace pfadfinder
         return exe_dir.parent_path() / "Resources" / app_name;
     }
 
+    /**
+     * @brief Loest einen Pfad mit realpath auf (dynamisch alloziiert, beliebige Laenge).
+     */
+    [[nodiscard]] std::optional<fs::path> realpath_dynamic(const char* path)
+    {
+        // realpath mit nullptr alloziert den Puffer dynamisch
+        char* resolved = realpath(path, nullptr);
+
+        if (!resolved)
+            return std::nullopt;
+
+        // unique_ptr mit free-Deleter: gibt den Puffer auch dann frei,
+        // wenn der fs::path-Konstruktor eine Ausnahme wirft
+        const std::unique_ptr<char, decltype(&std::free)> guard{ resolved, &std::free };
+
+        return fs::path{ resolved };
+    }
+
     std::optional<fs::path> default_system_environment::executable_path() const
     {
         char path[PATH_MAX]{};
@@ -75,14 +96,17 @@ namespace pfadfinder
 
         // C-API erwartet Zeiger: expliziter Cast statt implizitem Array-Zerfall
         if (_NSGetExecutablePath(static_cast<char*>(path), &size) != 0)
-            return std::nullopt;
+        {
+            // Puffer zu klein: size enthaelt die noetige Groesse — erneut versuchen
+            std::vector<char> buffer(size);
 
-        char real_path[PATH_MAX]{};
+            if (_NSGetExecutablePath(buffer.data(), &size) != 0)
+                return std::nullopt;
 
-        if (realpath(static_cast<char*>(path), static_cast<char*>(real_path)) == nullptr)
-            return std::nullopt;
+            return realpath_dynamic(buffer.data());
+        }
 
-        return fs::path{ real_path };
+        return realpath_dynamic(static_cast<const char*>(path));
     }
 
     fs::path default_system_environment::static_data_dir(const fs::path& exe_dir, const std::string& app_name) const
