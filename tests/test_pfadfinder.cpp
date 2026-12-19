@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <fstream>
 
 // CATCH2 Header (single-include version)
@@ -51,32 +52,32 @@ namespace test_backend
             return base_temp_dir / "bin" / "test_app";
         }
         
-        [[nodiscard]] fs::path static_data_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const override
+        [[nodiscard]] fs::path static_data_dir(const fs::path& /*exe_dir*/, std::string_view app_name) const override
         {
             return base_temp_dir / "share" / app_name;
         }
         
-        [[nodiscard]] std::optional<fs::path> data_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const override
+        [[nodiscard]] std::optional<fs::path> data_dir(const fs::path& /*exe_dir*/, std::string_view app_name) const override
         {
             return base_temp_dir / "home" / ".local" / "share" / app_name;
         }
         
-        [[nodiscard]] std::optional<fs::path> user_config_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const override
+        [[nodiscard]] std::optional<fs::path> user_config_dir(const fs::path& /*exe_dir*/, std::string_view app_name) const override
         {
             return base_temp_dir / "home" / ".config" / app_name;
         }
         
-        [[nodiscard]] std::optional<fs::path> cache_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const override
+        [[nodiscard]] std::optional<fs::path> cache_dir(const fs::path& /*exe_dir*/, std::string_view app_name) const override
         {
             return base_temp_dir / "home" / ".cache" / app_name;
         }
         
-        [[nodiscard]] std::optional<fs::path> log_dir(const fs::path& /*exe_dir*/, const std::string& app_name) const override
+        [[nodiscard]] std::optional<fs::path> log_dir(const fs::path& /*exe_dir*/, std::string_view app_name) const override
         {
             return base_temp_dir / "home" / ".local" / "state" / app_name / "log";
         }
         
-        [[nodiscard]] std::optional<fs::path> temp_dir(const std::string& app_name) const override
+        [[nodiscard]] std::optional<fs::path> temp_dir(std::string_view app_name) const override
         {
             return base_temp_dir / "tmp" / app_name;
         }
@@ -86,7 +87,7 @@ namespace test_backend
             return base_temp_dir / "home";
         }
         
-        [[nodiscard]] std::optional<fs::path> shared_config_dir(const std::string& app_name) const override
+        [[nodiscard]] std::optional<fs::path> shared_config_dir(std::string_view app_name) const override
         {
             return base_temp_dir / "var" / "lib" / app_name;
         }
