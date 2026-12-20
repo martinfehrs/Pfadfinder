@@ -71,7 +71,6 @@ namespace pfadfinder
 
             path_deleter() = default;
 
-            // NOLINTNEXTLINE(google-explicit-constructor)
             path_deleter(void (*f)(char_type*)) : free_fn(f) {}
 
             void operator()(char_type* p) const
