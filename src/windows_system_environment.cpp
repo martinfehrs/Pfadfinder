@@ -19,6 +19,26 @@ module pfadfinder;
 
 namespace fs = std::filesystem;
 
+namespace
+{
+    [[nodiscard]] std::optional<std::wstring> acp_to_wide(std::string_view str)
+    {
+        if (str.empty())
+            return std::wstring{};
+
+        const int wide_len = MultiByteToWideChar(CP_ACP, 0, str.data(), static_cast<int>(str.size()), nullptr, 0);
+
+        if (wide_len <= 0)
+            return std::nullopt;
+
+        std::wstring buffer(static_cast<std::size_t>(wide_len), L'\0');
+        if (MultiByteToWideChar(CP_ACP, 0, str.data(), static_cast<int>(str.size()), buffer.data(), wide_len) != wide_len)
+            return std::nullopt;
+
+        return buffer;
+    }
+}
+
 namespace pfadfinder
 {
     std::optional<fs::path> default_system_environment::executable_path() const
@@ -62,7 +82,12 @@ namespace pfadfinder
         if (GetEnvironmentVariableW(L"APPDATA", buffer.data(), size) == 0)
             return std::nullopt;
 
-        return fs::path{ buffer } / app_name;
+        const auto wide_app = acp_to_wide(app_name);
+
+        if (!wide_app.has_value())
+            return std::nullopt;
+
+        return fs::path{ buffer } / *wide_app;
     }
 
     std::optional<fs::path> default_system_environment::user_config_dir([[maybe_unused]] const fs::path& exe_dir, std::string_view app_name) const
@@ -76,7 +101,12 @@ namespace pfadfinder
         if (GetEnvironmentVariableW(L"APPDATA", buffer.data(), size) == 0)
             return std::nullopt;
 
-        return fs::path{ buffer } / app_name;
+        const auto wide_app = acp_to_wide(app_name);
+
+        if (!wide_app.has_value())
+            return std::nullopt;
+
+        return fs::path{ buffer } / *wide_app;
     }
 
     std::optional<fs::path> default_system_environment::cache_dir([[maybe_unused]] const fs::path& exe_dir, std::string_view app_name) const
@@ -90,7 +120,12 @@ namespace pfadfinder
         if (GetEnvironmentVariableW(L"LOCALAPPDATA", buffer.data(), size) == 0)
             return std::nullopt;
 
-        return fs::path{ buffer } / app_name / "Cache";
+        const auto wide_app = acp_to_wide(app_name);
+
+        if (!wide_app.has_value())
+            return std::nullopt;
+
+        return fs::path{ buffer } / *wide_app / "Cache";
     }
 
     std::optional<fs::path> default_system_environment::log_dir([[maybe_unused]] const fs::path& exe_dir, std::string_view app_name) const
@@ -104,7 +139,12 @@ namespace pfadfinder
         if (GetEnvironmentVariableW(L"LOCALAPPDATA", buffer.data(), size) == 0)
             return std::nullopt;
 
-        return fs::path{ buffer } / app_name / "Logs";
+        const auto wide_app = acp_to_wide(app_name);
+
+        if (!wide_app.has_value())
+            return std::nullopt;
+
+        return fs::path{ buffer } / *wide_app / "Logs";
     }
 
     std::optional<fs::path> default_system_environment::temp_dir(std::string_view app_name) const
@@ -118,7 +158,12 @@ namespace pfadfinder
         if (GetEnvironmentVariableW(L"TEMP", buffer.data(), size) == 0)
             return std::nullopt;
 
-        return fs::path{ buffer } / app_name;
+        const auto wide_app = acp_to_wide(app_name);
+
+        if (!wide_app.has_value())
+            return std::nullopt;
+
+        return fs::path{ buffer } / *wide_app;
     }
 
     std::optional<fs::path> default_system_environment::home_dir() const
@@ -146,6 +191,11 @@ namespace pfadfinder
         if (GetEnvironmentVariableW(L"ALLUSERSAPPDATA", buffer.data(), size) == 0)
             return std::nullopt;
 
-        return fs::path{ buffer } / app_name;
+        const auto wide_app = acp_to_wide(app_name);
+
+        if (!wide_app.has_value())
+            return std::nullopt;
+
+        return fs::path{ buffer } / *wide_app;
     }
 }
