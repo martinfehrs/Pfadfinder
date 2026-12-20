@@ -41,27 +41,6 @@ namespace pfadfinder
         using char_type = fs::path::value_type;
 
         /**
-         * @brief Deleter für die Pfad-C-Zeichenketten: kapselt einen Funktionszeiger auf die Freigabefunktion.
-         *
-         * Als eigener Typ (kein nackter Funktionszeiger) ausgeführt, damit std::unique_ptr
-         * default-konstruierbar bleibt und nullptr-Rückgaben möglich sind.
-         */
-        struct path_deleter
-        {
-            void (*free_fn)(char_type*) = nullptr;
-
-            path_deleter() = default;
-
-            // NOLINTNEXTLINE(google-explicit-constructor)
-            path_deleter(void (*f)(char_type*)) : free_fn(f) {}
-
-            void operator()(char_type* p) const
-            {
-                free_fn(p);
-            }
-        };
-
-        /**
          * @brief Deleter für mit new[] alloziierte Puffer.
          * @param p Der freizugebende Puffer.
          */
@@ -80,6 +59,28 @@ namespace pfadfinder
         }
 
         /**
+         * @brief Deleter für die Pfad-C-Zeichenketten: kapselt einen Funktionszeiger auf die Freigabefunktion.
+         *
+         * Als eigener Typ (kein nackter Funktionszeiger) ausgeführt, damit std::unique_ptr
+         * default-konstruierbar bleibt und nullptr-Rückgaben möglich sind.
+         * Standard-Deleter ist delete_path (new[]); für malloc-Puffer wird free_path übergeben.
+         */
+        struct path_deleter
+        {
+            void (*free_fn)(char_type*) = &delete_path;
+
+            path_deleter() = default;
+
+            // NOLINTNEXTLINE(google-explicit-constructor)
+            path_deleter(void (*f)(char_type*)) : free_fn(f) {}
+
+            void operator()(char_type* p) const
+            {
+                free_fn(p);
+            }
+        };
+
+        /**
          * @brief Typalias für die zurückgegebenen Pfad-C-Zeichenketten.
          */
         using string_pointer = std::unique_ptr<char_type[], path_deleter>;
@@ -91,7 +92,7 @@ namespace pfadfinder
          */
         [[nodiscard]] static string_pointer allocate_path(std::size_t count)
         {
-            return { new char_type[count], &delete_path };
+            return string_pointer{ new char_type[count] };
         }
 
         default_system_environment() = default;
