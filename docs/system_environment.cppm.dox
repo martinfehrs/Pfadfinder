@@ -28,13 +28,13 @@
  */
 
 /**
- * @fn virtual string_pointer pfadfinder::default_system_environment::executable_path() const
+ * @fn virtual string_pointer pfadfinder::default_system_environment::executable_path() const noexcept
  * @brief Returns the full path to the executable file.
  * @return string_pointer The absolute path to the executable file as C string or nullptr.
  */
 
 /**
- * @fn virtual string_pointer pfadfinder::default_system_environment::static_data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
+ * @fn virtual string_pointer pfadfinder::default_system_environment::static_data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const noexcept
  * @brief Returns the static data directory of the application.
  *
  * On Linux: /usr/share/\<appname\> (derived from the binary directory).
@@ -47,7 +47,7 @@
  */
 
 /**
- * @fn virtual string_pointer pfadfinder::default_system_environment::data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
+ * @fn virtual string_pointer pfadfinder::default_system_environment::data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const noexcept
  * @brief Returns the user-specific data directory of the application.
  *
  * On Linux: ~/.local/share/\<appname\>.
@@ -61,7 +61,7 @@
  */
 
 /**
- * @fn virtual string_pointer pfadfinder::default_system_environment::user_config_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
+ * @fn virtual string_pointer pfadfinder::default_system_environment::user_config_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const noexcept
  * @brief Returns the user-specific configuration directory of the application.
  *
  * On Linux: ~/.config/\<appname\> (XDG standard).
@@ -75,7 +75,7 @@
  */
 
 /**
- * @fn virtual string_pointer pfadfinder::default_system_environment::cache_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
+ * @fn virtual string_pointer pfadfinder::default_system_environment::cache_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const noexcept
  * @brief Returns the user-specific cache directory of the application.
  *
  * On Linux: ~/.cache/\<appname\> (XDG standard).
@@ -89,7 +89,7 @@
  */
 
 /**
- * @fn virtual string_pointer pfadfinder::default_system_environment::log_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
+ * @fn virtual string_pointer pfadfinder::default_system_environment::log_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const noexcept
  * @brief Returns the user-specific log directory of the application.
  *
  * On Linux: ~/.local/state/\<appname\>/log (XDG standard).
@@ -103,7 +103,7 @@
  */
 
 /**
- * @fn virtual string_pointer pfadfinder::default_system_environment::temp_dir(std::string_view app_name) const
+ * @fn virtual string_pointer pfadfinder::default_system_environment::temp_dir(std::string_view app_name) const noexcept
  * @brief Returns the temporary directory of the application.
  *
  * On Linux: /tmp/\<appname\> or system-wide temp directory.
@@ -116,13 +116,13 @@
  */
 
 /**
- * @fn virtual string_pointer pfadfinder::default_system_environment::home_dir() const
+ * @fn virtual string_pointer pfadfinder::default_system_environment::home_dir() const noexcept
  * @brief Returns the user's home directory.
  * @return string_pointer The user's home directory as C string or nullptr.
  */
 
 /**
- * @fn virtual string_pointer pfadfinder::default_system_environment::shared_config_dir(std::string_view app_name) const
+ * @fn virtual string_pointer pfadfinder::default_system_environment::shared_config_dir(std::string_view app_name) const noexcept
  * @brief Returns the shared configuration directory.
  *
  * On Linux: /etc/\<appname\>.
