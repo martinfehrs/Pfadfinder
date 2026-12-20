@@ -20,7 +20,7 @@ namespace
 {
     using pfadfinder::default_system_environment;
 
-    [[nodiscard]] std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> get_environment_variable_wide(const wchar_t* name)
+    [[nodiscard]] default_system_environment::string_pointer get_environment_variable_wide(const wchar_t* name)
     {
         const DWORD size = GetEnvironmentVariableW(name, nullptr, 0);
 
@@ -34,7 +34,7 @@ namespace
         return buffer;
     }
 
-    [[nodiscard]] std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> join_path(std::wstring_view base, std::wstring_view leaf)
+    [[nodiscard]] default_system_environment::string_pointer join_path(std::wstring_view base, std::wstring_view leaf)
     {
         const bool need_sep = !base.empty() && base.back() != L'\\' && base.back() != L'/'
                            && !leaf.empty() && leaf.front() != L'\\' && leaf.front() != L'/';
@@ -58,7 +58,7 @@ namespace
         return result;
     }
 
-    [[nodiscard]] std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> acp_to_wide(std::string_view str)
+    [[nodiscard]] default_system_environment::string_pointer acp_to_wide(std::string_view str)
     {
         if (str.empty())
         {
@@ -80,7 +80,7 @@ namespace
         return buffer;
     }
 
-    [[nodiscard]] std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> env_path_with_app(const wchar_t* name, std::string_view app_name)
+    [[nodiscard]] default_system_environment::string_pointer env_path_with_app(const wchar_t* name, std::string_view app_name)
     {
         auto base = get_environment_variable_wide(name);
 
@@ -98,7 +98,7 @@ namespace
 
 namespace pfadfinder
 {
-    std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> default_system_environment::executable_path() const
+    default_system_environment::string_pointer default_system_environment::executable_path() const
     {
         std::size_t buffer_size = MAX_PATH;
 
@@ -123,7 +123,7 @@ namespace pfadfinder
         }
     }
 
-    std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> default_system_environment::static_data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, [[maybe_unused]] std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::static_data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, [[maybe_unused]] std::string_view app_name) const
     {
         auto result = default_system_environment::allocate_path(exe_dir.size() + 1);
 
@@ -133,17 +133,17 @@ namespace pfadfinder
         return result;
     }
 
-    std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> default_system_environment::data_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::data_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
     {
         return env_path_with_app(L"APPDATA", app_name);
     }
 
-    std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> default_system_environment::user_config_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::user_config_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
     {
         return env_path_with_app(L"APPDATA", app_name);
     }
 
-    std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> default_system_environment::cache_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::cache_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
     {
         auto base = env_path_with_app(L"LOCALAPPDATA", app_name);
 
@@ -153,7 +153,7 @@ namespace pfadfinder
         return join_path(base.get(), L"Cache");
     }
 
-    std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> default_system_environment::log_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::log_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
     {
         auto base = env_path_with_app(L"LOCALAPPDATA", app_name);
 
@@ -163,17 +163,17 @@ namespace pfadfinder
         return join_path(base.get(), L"Logs");
     }
 
-    std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> default_system_environment::temp_dir(std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::temp_dir(std::string_view app_name) const
     {
         return env_path_with_app(L"TEMP", app_name);
     }
 
-    std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> default_system_environment::home_dir() const
+    default_system_environment::string_pointer default_system_environment::home_dir() const
     {
         return get_environment_variable_wide(L"USERPROFILE");
     }
 
-    std::unique_ptr<default_system_environment::char_type[], default_system_environment::path_deleter> default_system_environment::shared_config_dir(std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::shared_config_dir(std::string_view app_name) const
     {
         return env_path_with_app(L"ALLUSERSAPPDATA", app_name);
     }
