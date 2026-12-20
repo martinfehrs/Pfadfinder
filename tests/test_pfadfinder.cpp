@@ -5,7 +5,6 @@
  */
 
 // Standardbibliotheks-Header
-#include <cstring>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -34,9 +33,11 @@ namespace test_backend
     {
         auto result = std::make_unique<char_type[]>(str.size() + 1);
 
-        if (str.size() > 0)
-            std::memcpy(result.get(), str.data(), str.size());
-        result[str.size()] = '\0';
+        // Zeichen einzeln konvertieren: char_type ist unter Windows wchar_t,
+        // ein byteweises memcpy würde die schmalen char in wchar_t-Elemente packen
+        for (std::size_t i = 0; i < str.size(); ++i)
+            result[i] = static_cast<char_type>(str[i]);
+        result[str.size()] = char_type{};
         return result;
     }
 
