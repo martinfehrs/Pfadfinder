@@ -5,7 +5,9 @@
  */
 
 // Standardbibliotheks-Header
+#include <cstring>
 #include <filesystem>
+#include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -26,16 +28,28 @@ namespace fs = std::filesystem;
 
 namespace test_backend
 {
+    using char_type = pfadfinder::default_system_environment::char_type;
+
+    [[nodiscard]] std::unique_ptr<char_type[]> make_test_c_string(std::string_view str)
+    {
+        auto result = std::make_unique<char_type[]>(str.size() + 1);
+
+        if (str.size() > 0)
+            std::memcpy(result.get(), str.data(), str.size());
+        result[str.size()] = '\0';
+        return result;
+    }
+
     struct test_system_environment : pfadfinder::default_system_environment
     {
-        fs::path base_temp_dir;
-        
-        test_system_environment() : base_temp_dir(fs::temp_directory_path() / "pfadfinder_test")
+        std::string base_temp_dir;
+
+        test_system_environment() : base_temp_dir((fs::temp_directory_path() / "pfadfinder_test").string())
         {
             // Basisverzeichnis erstellen
             fs::create_directories(base_temp_dir);
         }
-        
+
         ~test_system_environment() override
         {
             // Aufräumen
@@ -46,64 +60,64 @@ namespace test_backend
         test_system_environment& operator=(const test_system_environment&) = default;
         test_system_environment(test_system_environment&&) = default;
         test_system_environment& operator=(test_system_environment&&) = default;
-        
-        [[nodiscard]] std::optional<fs::path> executable_path() const override
+
+        [[nodiscard]] std::unique_ptr<char_type[]> executable_path() const override
         {
-            return base_temp_dir / "bin" / "test_app";
+            return make_test_c_string(base_temp_dir + "/bin/test_app");
         }
-        
-        [[nodiscard]] fs::path static_data_dir(const fs::path& /*exe_dir*/, std::string_view app_name) const override
+
+        [[nodiscard]] std::unique_ptr<char_type[]> static_data_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
         {
-            return base_temp_dir / "share" / app_name;
+            return make_test_c_string(base_temp_dir + "/share/" + std::string{ app_name });
         }
-        
-        [[nodiscard]] std::optional<fs::path> data_dir(const fs::path& /*exe_dir*/, std::string_view app_name) const override
+
+        [[nodiscard]] std::unique_ptr<char_type[]> data_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
         {
-            return base_temp_dir / "home" / ".local" / "share" / app_name;
+            return make_test_c_string(base_temp_dir + "/home/.local/share/" + std::string{ app_name });
         }
-        
-        [[nodiscard]] std::optional<fs::path> user_config_dir(const fs::path& /*exe_dir*/, std::string_view app_name) const override
+
+        [[nodiscard]] std::unique_ptr<char_type[]> user_config_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
         {
-            return base_temp_dir / "home" / ".config" / app_name;
+            return make_test_c_string(base_temp_dir + "/home/.config/" + std::string{ app_name });
         }
-        
-        [[nodiscard]] std::optional<fs::path> cache_dir(const fs::path& /*exe_dir*/, std::string_view app_name) const override
+
+        [[nodiscard]] std::unique_ptr<char_type[]> cache_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
         {
-            return base_temp_dir / "home" / ".cache" / app_name;
+            return make_test_c_string(base_temp_dir + "/home/.cache/" + std::string{ app_name });
         }
-        
-        [[nodiscard]] std::optional<fs::path> log_dir(const fs::path& /*exe_dir*/, std::string_view app_name) const override
+
+        [[nodiscard]] std::unique_ptr<char_type[]> log_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
         {
-            return base_temp_dir / "home" / ".local" / "state" / app_name / "log";
+            return make_test_c_string(base_temp_dir + "/home/.local/state/" + std::string{ app_name } + "/log");
         }
-        
-        [[nodiscard]] std::optional<fs::path> temp_dir(std::string_view app_name) const override
+
+        [[nodiscard]] std::unique_ptr<char_type[]> temp_dir(std::string_view app_name) const override
         {
-            return base_temp_dir / "tmp" / app_name;
+            return make_test_c_string(base_temp_dir + "/tmp/" + std::string{ app_name });
         }
-        
-        [[nodiscard]] std::optional<fs::path> home_dir() const override
+
+        [[nodiscard]] std::unique_ptr<char_type[]> home_dir() const override
         {
-            return base_temp_dir / "home";
+            return make_test_c_string(base_temp_dir + "/home");
         }
-        
-        [[nodiscard]] std::optional<fs::path> shared_config_dir(std::string_view app_name) const override
+
+        [[nodiscard]] std::unique_ptr<char_type[]> shared_config_dir(std::string_view app_name) const override
         {
-            return base_temp_dir / "var" / "lib" / app_name;
+            return make_test_c_string(base_temp_dir + "/var/lib/" + std::string{ app_name });
         }
     };
 
-    // Mock-Backend, das für executable_path und home_dir std::nullopt zurückgibt
+    // Mock-Backend, das für executable_path und home_dir nullptr zurückgibt
     struct failing_test_system_environment : pfadfinder::default_system_environment
     {
-        [[nodiscard]] std::optional<fs::path> executable_path() const override
+        [[nodiscard]] std::unique_ptr<char_type[]> executable_path() const override
         {
-            return std::nullopt;
+            return nullptr;
         }
 
-        [[nodiscard]] std::optional<fs::path> home_dir() const override
+        [[nodiscard]] std::unique_ptr<char_type[]> home_dir() const override
         {
-            return std::nullopt;
+            return nullptr;
         }
     };
 }
@@ -124,7 +138,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         auto path = env.executable_path();
         REQUIRE_FALSE(path.empty());
         REQUIRE(path.is_absolute());
-        REQUIRE(path == backend.base_temp_dir / "bin" / "test_app");
+        REQUIRE(path == fs::path{ backend.base_temp_dir } / "bin" / "test_app");
     }
 
     // Test find_executable_path
@@ -134,7 +148,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         REQUIRE(result.has_value());
         REQUIRE_FALSE(result->empty());
         REQUIRE(result->is_absolute());
-        REQUIRE(*result == backend.base_temp_dir / "bin" / "test_app");
+        REQUIRE(*result == fs::path{ backend.base_temp_dir } / "bin" / "test_app");
     }
 
     // Test find_executable_dir
@@ -144,7 +158,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         REQUIRE(result.has_value());
         REQUIRE_FALSE(result->empty());
         REQUIRE(result->is_absolute());
-        REQUIRE(*result == backend.base_temp_dir / "bin");
+        REQUIRE(*result == fs::path{ backend.base_temp_dir } / "bin");
     }
 
     // Test executable_dir
@@ -153,7 +167,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         auto dir = env.executable_dir();
         REQUIRE_FALSE(dir.empty());
         REQUIRE(dir.is_absolute());
-        REQUIRE(dir == backend.base_temp_dir / "bin");
+        REQUIRE(dir == fs::path{ backend.base_temp_dir } / "bin");
     }
 
     SECTION("executable_dir ist das Elternverzeichnis von executable_path")
@@ -169,7 +183,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         auto home_dir = env.home_dir();
         REQUIRE_FALSE(home_dir.empty());
         REQUIRE(home_dir.is_absolute());
-        REQUIRE(home_dir == backend.base_temp_dir / "home");
+        REQUIRE(home_dir == fs::path{ backend.base_temp_dir } / "home");
     }
 
     // Test find_home_dir
@@ -179,14 +193,14 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         REQUIRE(result.has_value());
         REQUIRE_FALSE(result->empty());
         REQUIRE(result->is_absolute());
-        REQUIRE(*result == backend.base_temp_dir / "home");
+        REQUIRE(*result == fs::path{ backend.base_temp_dir } / "home");
     }
 
     // Test static_data_dir mit existierendem Verzeichnis
     SECTION("static_data_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
         // Verzeichnis erstellen
-        auto expected_path = backend.base_temp_dir / "share" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "share" / test_app_name;
         fs::create_directories(expected_path);
         
         auto data_dir = env.static_data_dir();
@@ -198,7 +212,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("static_data_dir mit rel_path gibt gültigen Pfad zurück")
     {
         // Verzeichnis erstellen
-        auto expected_path = backend.base_temp_dir / "share" / test_app_name / "data";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "share" / test_app_name / "data";
         fs::create_directories(expected_path);
         
         auto data_dir = env.static_data_dir("data");
@@ -209,7 +223,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("static_data_dir wirft wenn Verzeichnis nicht existiert")
     {
-        auto expected_path = backend.base_temp_dir / "share" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "share" / test_app_name;
         // Sicherstellen, dass Verzeichnis nicht existiert
         fs::remove_all(expected_path);
         
@@ -219,7 +233,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     // Test find_static_data_dir
     SECTION("find_static_data_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
-        auto expected_path = backend.base_temp_dir / "share" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "share" / test_app_name;
         fs::create_directories(expected_path);
         
         auto result = env.find_static_data_dir();
@@ -231,7 +245,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_static_data_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "share" / test_app_name / "data";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "share" / test_app_name / "data";
         fs::create_directories(expected_path);
         
         auto result = env.find_static_data_dir("data");
@@ -243,7 +257,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_static_data_dir gibt std::nullopt zurück wenn Verzeichnis nicht existiert")
     {
-        auto expected_path = backend.base_temp_dir / "share" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "share" / test_app_name;
         fs::remove_all(expected_path);
         
         auto result = env.find_static_data_dir();
@@ -266,7 +280,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("data_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "share" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "share" / test_app_name;
         fs::create_directories(expected_path);
 
         auto dir = env.data_dir();
@@ -277,7 +291,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("data_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "share" / test_app_name / "subdir";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "share" / test_app_name / "subdir";
         fs::create_directories(expected_path);
 
         auto dir = env.data_dir("subdir");
@@ -289,7 +303,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     // Test find_data_dir
     SECTION("find_data_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "share" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "share" / test_app_name;
         fs::create_directories(expected_path);
         
         auto result = env.find_data_dir();
@@ -301,7 +315,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_data_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "share" / test_app_name / "subdir";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "share" / test_app_name / "subdir";
         fs::create_directories(expected_path);
         
         auto result = env.find_data_dir("subdir");
@@ -323,7 +337,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_data_dir erstellt Verzeichnis und gibt Pfad zurück")
     {
         auto home_dir = env.create_data_dir();
-        auto expected = backend.base_temp_dir / "home" / ".local" / "share" / test_app_name;
+        auto expected = fs::path{ backend.base_temp_dir } / "home" / ".local" / "share" / test_app_name;
         REQUIRE(home_dir == expected);
         REQUIRE(fs::exists(home_dir));
         REQUIRE(fs::is_directory(home_dir));
@@ -332,7 +346,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_data_dir mit rel_path erstellt Verzeichnis")
     {
         auto home_dir = env.create_data_dir("subdir");
-        auto expected = backend.base_temp_dir / "home" / ".local" / "share" / test_app_name / "subdir";
+        auto expected = fs::path{ backend.base_temp_dir } / "home" / ".local" / "share" / test_app_name / "subdir";
         REQUIRE(home_dir == expected);
         REQUIRE(fs::exists(home_dir));
         REQUIRE(fs::is_directory(home_dir));
@@ -342,7 +356,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_user_config_dir erstellt Verzeichnis und gibt Pfad zurück")
     {
         auto config_dir = env.create_user_config_dir();
-        auto expected = backend.base_temp_dir / "home" / ".config" / test_app_name;
+        auto expected = fs::path{ backend.base_temp_dir } / "home" / ".config" / test_app_name;
         REQUIRE(config_dir == expected);
         REQUIRE(fs::exists(config_dir));
         REQUIRE(fs::is_directory(config_dir));
@@ -351,7 +365,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_user_config_dir mit rel_path erstellt Verzeichnis")
     {
         auto config_dir = env.create_user_config_dir("subdir");
-        auto expected = backend.base_temp_dir / "home" / ".config" / test_app_name / "subdir";
+        auto expected = fs::path{ backend.base_temp_dir } / "home" / ".config" / test_app_name / "subdir";
         REQUIRE(config_dir == expected);
         REQUIRE(fs::exists(config_dir));
         REQUIRE(fs::is_directory(config_dir));
@@ -365,7 +379,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("user_config_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".config" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".config" / test_app_name;
         fs::create_directories(expected_path);
 
         auto dir = env.user_config_dir();
@@ -376,7 +390,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("user_config_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".config" / test_app_name / "subdir";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".config" / test_app_name / "subdir";
         fs::create_directories(expected_path);
 
         auto dir = env.user_config_dir("subdir");
@@ -470,7 +484,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("shared_config_file gibt gültigen Pfad zurück wenn Datei existiert")
     {
-        auto config_dir = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto config_dir = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         auto config_file = config_dir / "shared_config.json";
         
         // Verzeichnis und Datei erstellen
@@ -492,7 +506,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_shared_config_file gibt gültigen Pfad zurück wenn Datei existiert")
     {
-        auto config_dir = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto config_dir = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         auto config_file = config_dir / "shared_config.json";
         
         // Verzeichnis und Datei erstellen
@@ -533,7 +547,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("find_config_file gibt geteilte Konfigurationsdatei zurück wenn Benutzer-Datei nicht existiert")
     {
         auto user_config_dir = env.create_user_config_dir();
-        auto shared_config_dir = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto shared_config_dir = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         auto shared_config_file = shared_config_dir / "test_config.json";
         
         // Datei nur im geteilten Konfigurationsverzeichnis erstellen
@@ -557,7 +571,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("find_config_file gibt Benutzer-Datei zurück wenn beide existieren")
     {
         auto user_config_dir = env.create_user_config_dir();
-        auto shared_config_dir = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto shared_config_dir = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         
         auto user_config_file = user_config_dir / "test_config.json";
         auto shared_config_file = shared_config_dir / "test_config.json";
@@ -601,7 +615,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("config_files gibt geteilte Konfigurationsdatei zurück wenn nur diese existiert")
     {
-        auto shared_config_dir = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto shared_config_dir = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         auto shared_config_file = shared_config_dir / "test_config.json";
         
         // Datei nur im geteilten Konfigurationsverzeichnis erstellen
@@ -618,7 +632,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("config_files gibt beide Konfigurationsdateien zurück wenn beide existieren")
     {
         auto user_config_dir = env.create_user_config_dir();
-        auto shared_config_dir = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto shared_config_dir = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         
         auto user_config_file = user_config_dir / "test_config.json";
         auto shared_config_file = shared_config_dir / "test_config.json";
@@ -655,7 +669,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("cache_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".cache" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".cache" / test_app_name;
         fs::create_directories(expected_path);
 
         auto dir = env.cache_dir();
@@ -666,7 +680,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("cache_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".cache" / test_app_name / "subdir";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".cache" / test_app_name / "subdir";
         fs::create_directories(expected_path);
 
         auto dir = env.cache_dir("subdir");
@@ -679,7 +693,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_cache_dir erstellt Verzeichnis und gibt Pfad zurück")
     {
         auto cache_dir = env.create_cache_dir();
-        auto expected = backend.base_temp_dir / "home" / ".cache" / test_app_name;
+        auto expected = fs::path{ backend.base_temp_dir } / "home" / ".cache" / test_app_name;
         REQUIRE(cache_dir == expected);
         REQUIRE(fs::exists(cache_dir));
         REQUIRE(fs::is_directory(cache_dir));
@@ -688,7 +702,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_cache_dir mit rel_path erstellt Verzeichnis")
     {
         auto cache_dir = env.create_cache_dir("subdir");
-        auto expected = backend.base_temp_dir / "home" / ".cache" / test_app_name / "subdir";
+        auto expected = fs::path{ backend.base_temp_dir } / "home" / ".cache" / test_app_name / "subdir";
         REQUIRE(cache_dir == expected);
         REQUIRE(fs::exists(cache_dir));
         REQUIRE(fs::is_directory(cache_dir));
@@ -747,7 +761,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("log_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "state" / test_app_name / "log";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "state" / test_app_name / "log";
         fs::create_directories(expected_path);
 
         auto dir = env.log_dir();
@@ -758,7 +772,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("log_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "state" / test_app_name / "log" / "subdir";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "state" / test_app_name / "log" / "subdir";
         fs::create_directories(expected_path);
 
         auto dir = env.log_dir("subdir");
@@ -770,7 +784,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     // Test find_log_dir
     SECTION("find_log_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "state" / test_app_name / "log";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "state" / test_app_name / "log";
         fs::create_directories(expected_path);
         
         auto result = env.find_log_dir();
@@ -782,7 +796,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_log_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "state" / test_app_name / "log" / "subdir";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "state" / test_app_name / "log" / "subdir";
         fs::create_directories(expected_path);
         
         auto result = env.find_log_dir("subdir");
@@ -804,7 +818,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_log_dir erstellt Verzeichnis und gibt Pfad zurück")
     {
         auto log_dir = env.create_log_dir();
-        auto expected = backend.base_temp_dir / "home" / ".local" / "state" / test_app_name / "log";
+        auto expected = fs::path{ backend.base_temp_dir } / "home" / ".local" / "state" / test_app_name / "log";
         REQUIRE(log_dir == expected);
         REQUIRE(fs::exists(log_dir));
         REQUIRE(fs::is_directory(log_dir));
@@ -813,7 +827,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_log_dir mit rel_path erstellt Verzeichnis")
     {
         auto log_dir = env.create_log_dir("subdir");
-        auto expected = backend.base_temp_dir / "home" / ".local" / "state" / test_app_name / "log" / "subdir";
+        auto expected = fs::path{ backend.base_temp_dir } / "home" / ".local" / "state" / test_app_name / "log" / "subdir";
         REQUIRE(log_dir == expected);
         REQUIRE(fs::exists(log_dir));
         REQUIRE(fs::is_directory(log_dir));
@@ -834,7 +848,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("temp_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
-        auto expected_path = backend.base_temp_dir / "tmp" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "tmp" / test_app_name;
         fs::create_directories(expected_path);
 
         auto dir = env.temp_dir();
@@ -845,7 +859,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("temp_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "tmp" / test_app_name / "subdir";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "tmp" / test_app_name / "subdir";
         fs::create_directories(expected_path);
 
         auto dir = env.temp_dir("subdir");
@@ -857,7 +871,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     // Test find_temp_dir
     SECTION("find_temp_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
-        auto expected_path = backend.base_temp_dir / "tmp" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "tmp" / test_app_name;
         fs::create_directories(expected_path);
         
         auto result = env.find_temp_dir();
@@ -869,7 +883,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_temp_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "tmp" / test_app_name / "subdir";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "tmp" / test_app_name / "subdir";
         fs::create_directories(expected_path);
         
         auto result = env.find_temp_dir("subdir");
@@ -891,7 +905,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_temp_dir erstellt Verzeichnis und gibt Pfad zurück")
     {
         auto temp_dir = env.create_temp_dir();
-        auto expected = backend.base_temp_dir / "tmp" / test_app_name;
+        auto expected = fs::path{ backend.base_temp_dir } / "tmp" / test_app_name;
         REQUIRE(temp_dir == expected);
         REQUIRE(fs::exists(temp_dir));
         REQUIRE(fs::is_directory(temp_dir));
@@ -900,7 +914,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_temp_dir mit rel_path erstellt Verzeichnis")
     {
         auto temp_dir = env.create_temp_dir("subdir");
-        auto expected = backend.base_temp_dir / "tmp" / test_app_name / "subdir";
+        auto expected = fs::path{ backend.base_temp_dir } / "tmp" / test_app_name / "subdir";
         REQUIRE(temp_dir == expected);
         REQUIRE(fs::exists(temp_dir));
         REQUIRE(fs::is_directory(temp_dir));
@@ -915,7 +929,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("shared_config_dir gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         fs::create_directories(expected_path);
         
         auto config_dir = env.shared_config_dir();
@@ -926,7 +940,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("shared_config_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "var" / "lib" / test_app_name / "config";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name / "config";
         fs::create_directories(expected_path);
         
         auto config_dir = env.shared_config_dir("config");
@@ -938,7 +952,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     // Test find_shared_config_dir
     SECTION("find_shared_config_dir gibt gültigen Pfad zurück wenn Verzeichnis existiert")
     {
-        auto expected_path = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         fs::create_directories(expected_path);
         
         auto result = env.find_shared_config_dir();
@@ -950,7 +964,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_shared_config_dir mit rel_path gibt gültigen Pfad zurück")
     {
-        auto expected_path = backend.base_temp_dir / "var" / "lib" / test_app_name / "config";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name / "config";
         fs::create_directories(expected_path);
         
         auto result = env.find_shared_config_dir("config");
@@ -972,7 +986,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_shared_config_dir erstellt Verzeichnis und gibt Pfad zurück")
     {
         auto config_dir = env.create_shared_config_dir();
-        auto expected = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto expected = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         REQUIRE(config_dir == expected);
         REQUIRE(fs::exists(config_dir));
         REQUIRE(fs::is_directory(config_dir));
@@ -981,7 +995,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     SECTION("create_shared_config_dir mit rel_path erstellt Verzeichnis")
     {
         auto config_dir = env.create_shared_config_dir("subdir");
-        auto expected = backend.base_temp_dir / "var" / "lib" / test_app_name / "subdir";
+        auto expected = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name / "subdir";
         REQUIRE(config_dir == expected);
         REQUIRE(fs::exists(config_dir));
         REQUIRE(fs::is_directory(config_dir));
@@ -1011,7 +1025,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("data_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "share" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "share" / test_app_name;
         fs::create_directories(expected_path);
         auto dir1 = env.data_dir();
         auto dir2 = env.data_dir();
@@ -1021,7 +1035,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("user_config_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".config" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".config" / test_app_name;
         fs::create_directories(expected_path);
         auto dir1 = env.user_config_dir();
         auto dir2 = env.user_config_dir();
@@ -1031,7 +1045,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("cache_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".cache" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".cache" / test_app_name;
         fs::create_directories(expected_path);
         auto dir1 = env.cache_dir();
         auto dir2 = env.cache_dir();
@@ -1041,7 +1055,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("log_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "state" / test_app_name / "log";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "state" / test_app_name / "log";
         fs::create_directories(expected_path);
         auto dir1 = env.log_dir();
         auto dir2 = env.log_dir();
@@ -1051,7 +1065,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("temp_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "tmp" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "tmp" / test_app_name;
         fs::create_directories(expected_path);
         auto dir1 = env.temp_dir();
         auto dir2 = env.temp_dir();
@@ -1061,7 +1075,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("shared_config_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         fs::create_directories(expected_path);
         auto dir1 = env.shared_config_dir();
         auto dir2 = env.shared_config_dir();
@@ -1098,7 +1112,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_static_data_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "share" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "share" / test_app_name;
         fs::create_directories(expected_path);
         auto result1 = env.find_static_data_dir();
         auto result2 = env.find_static_data_dir();
@@ -1109,7 +1123,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_data_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "share" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "share" / test_app_name;
         fs::create_directories(expected_path);
         auto result1 = env.find_data_dir();
         auto result2 = env.find_data_dir();
@@ -1120,7 +1134,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_user_config_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".config" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".config" / test_app_name;
         fs::create_directories(expected_path);
         auto result1 = env.find_user_config_dir();
         auto result2 = env.find_user_config_dir();
@@ -1131,7 +1145,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_cache_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".cache" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".cache" / test_app_name;
         fs::create_directories(expected_path);
         auto result1 = env.find_cache_dir();
         auto result2 = env.find_cache_dir();
@@ -1142,7 +1156,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_log_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "home" / ".local" / "state" / test_app_name / "log";
+        auto expected_path = fs::path{ backend.base_temp_dir } / "home" / ".local" / "state" / test_app_name / "log";
         fs::create_directories(expected_path);
         auto result1 = env.find_log_dir();
         auto result2 = env.find_log_dir();
@@ -1153,7 +1167,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_temp_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "tmp" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "tmp" / test_app_name;
         fs::create_directories(expected_path);
         auto result1 = env.find_temp_dir();
         auto result2 = env.find_temp_dir();
@@ -1164,7 +1178,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 
     SECTION("find_shared_config_dir gibt konsistente Werte zurück")
     {
-        auto expected_path = backend.base_temp_dir / "var" / "lib" / test_app_name;
+        auto expected_path = fs::path{ backend.base_temp_dir } / "var" / "lib" / test_app_name;
         fs::create_directories(expected_path);
         auto result1 = env.find_shared_config_dir();
         auto result2 = env.find_shared_config_dir();
@@ -1179,8 +1193,8 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         test_env_type env1("app1", backend);
         test_env_type env2("app2", backend);
         
-        fs::create_directories(backend.base_temp_dir / "home" / ".local" / "share" / "app1");
-        fs::create_directories(backend.base_temp_dir / "home" / ".local" / "share" / "app2");
+        fs::create_directories(fs::path{ backend.base_temp_dir } / "home" / ".local" / "share" / "app1");
+        fs::create_directories(fs::path{ backend.base_temp_dir } / "home" / ".local" / "share" / "app2");
         
         auto dir1 = env1.data_dir();
         auto dir2 = env2.data_dir();
@@ -1254,7 +1268,7 @@ TEST_CASE("pfadfinder::config_list: Verhalten der stapelbasierten Konfigurations
         pfadfinder::application_environment<test_backend::test_system_environment> env("config_list_app", backend);
 
         auto user_config_dir = env.create_user_config_dir();
-        auto shared_config_dir = backend.base_temp_dir / "var" / "lib" / "config_list_app";
+        auto shared_config_dir = fs::path{ backend.base_temp_dir } / "var" / "lib" / "config_list_app";
         fs::create_directories(shared_config_dir);
         std::ofstream(user_config_dir / "test_config.json") << "{}" << std::endl;
         std::ofstream(shared_config_dir / "test_config.json") << "{}" << std::endl;
