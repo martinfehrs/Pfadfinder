@@ -14,6 +14,7 @@ module;
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 module pfadfinder;
@@ -30,7 +31,7 @@ namespace pfadfinder
         return exe_dir_str.find("Contents/MacOS") != std::string::npos;
     }
 
-    [[nodiscard]] std::optional<fs::path> get_macos_user_data_dir(const std::string& app_name)
+    [[nodiscard]] std::optional<fs::path> get_macos_user_data_dir(std::string_view app_name)
     {
         auto home = get_home_dir();
         if (!home.has_value())
@@ -39,7 +40,7 @@ namespace pfadfinder
         return *home / "Library" / "Application Support" / app_name;
     }
 
-    [[nodiscard]] std::optional<fs::path> get_macos_user_config_dir(const std::string& app_name)
+    [[nodiscard]] std::optional<fs::path> get_macos_user_config_dir(std::string_view app_name)
     {
         auto home = get_home_dir();
         if (!home.has_value())
@@ -48,7 +49,7 @@ namespace pfadfinder
         return *home / "Library" / "Preferences" / app_name;
     }
 
-    [[nodiscard]] std::optional<fs::path> get_macos_user_cache_dir(const std::string& app_name)
+    [[nodiscard]] std::optional<fs::path> get_macos_user_cache_dir(std::string_view app_name)
     {
         auto home = get_home_dir();
         if (!home.has_value())
@@ -57,7 +58,7 @@ namespace pfadfinder
         return *home / "Library" / "Caches" / app_name;
     }
 
-    [[nodiscard]] std::optional<fs::path> get_macos_user_log_dir(const std::string& app_name)
+    [[nodiscard]] std::optional<fs::path> get_macos_user_log_dir(std::string_view app_name)
     {
         auto home = get_home_dir();
         if (!home.has_value())
@@ -66,7 +67,7 @@ namespace pfadfinder
         return *home / "Library" / "Logs" / app_name;
     }
 
-    [[nodiscard]] fs::path get_macos_bundle_static_data_dir(const fs::path& exe_dir, const std::string& app_name)
+    [[nodiscard]] fs::path get_macos_bundle_static_data_dir(const fs::path& exe_dir, std::string_view app_name)
     {
         return exe_dir.parent_path() / "Resources" / app_name;
     }
@@ -109,42 +110,42 @@ namespace pfadfinder
         return realpath_dynamic(static_cast<const char*>(path));
     }
 
-    fs::path default_system_environment::static_data_dir(const fs::path& exe_dir, const std::string& app_name) const
+    fs::path default_system_environment::static_data_dir(const fs::path& exe_dir, std::string_view app_name) const
     {
         return is_macos_bundle(exe_dir)
             ? get_macos_bundle_static_data_dir(exe_dir, app_name)
             : get_unix_static_data_dir(exe_dir, app_name);
     }
 
-    std::optional<fs::path> default_system_environment::data_dir(const fs::path& exe_dir, const std::string& app_name) const
+    std::optional<fs::path> default_system_environment::data_dir(const fs::path& exe_dir, std::string_view app_name) const
     {
         return is_macos_bundle(exe_dir)
             ? get_macos_user_data_dir(app_name)
             : get_unix_user_data_dir(app_name);
     }
 
-    std::optional<fs::path> default_system_environment::user_config_dir(const fs::path& exe_dir, const std::string& app_name) const
+    std::optional<fs::path> default_system_environment::user_config_dir(const fs::path& exe_dir, std::string_view app_name) const
     {
         return is_macos_bundle(exe_dir)
             ? get_macos_user_config_dir(app_name)
             : get_unix_user_config_dir(app_name);
     }
 
-    std::optional<fs::path> default_system_environment::cache_dir(const fs::path& exe_dir, const std::string& app_name) const
+    std::optional<fs::path> default_system_environment::cache_dir(const fs::path& exe_dir, std::string_view app_name) const
     {
         return is_macos_bundle(exe_dir)
             ? get_macos_user_cache_dir(app_name)
             : get_unix_user_cache_dir(app_name);
     }
 
-    std::optional<fs::path> default_system_environment::log_dir(const fs::path& exe_dir, const std::string& app_name) const
+    std::optional<fs::path> default_system_environment::log_dir(const fs::path& exe_dir, std::string_view app_name) const
     {
         return is_macos_bundle(exe_dir)
             ? get_macos_user_log_dir(app_name)
             : get_unix_user_log_dir(app_name);
     }
 
-    std::optional<fs::path> default_system_environment::temp_dir(const std::string& app_name) const
+    std::optional<fs::path> default_system_environment::temp_dir(std::string_view app_name) const
     {
         return get_temp_dir(app_name);
     }
@@ -154,7 +155,7 @@ namespace pfadfinder
         return get_home_dir();
     }
 
-    std::optional<fs::path> default_system_environment::shared_config_dir(const std::string& app_name) const
+    std::optional<fs::path> default_system_environment::shared_config_dir(std::string_view app_name) const
     {
         return fs::path{ "/Library/Preferences" } / app_name;
     }

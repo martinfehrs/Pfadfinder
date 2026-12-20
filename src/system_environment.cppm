@@ -9,6 +9,7 @@ module;
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <string_view>
 
 export module pfadfinder:system_environment;
 
@@ -54,7 +55,7 @@ namespace pfadfinder
          * @param app_name Der Name der Anwendung.
          * @return fs::path Das statische Datenverzeichnis.
          */
-        [[nodiscard]] virtual fs::path static_data_dir(const fs::path& exe_dir, const std::string& app_name) const;
+        [[nodiscard]] virtual fs::path static_data_dir(const fs::path& exe_dir, std::string_view app_name) const;
 
         /**
          * @brief Gibt das Benutzer-Datenverzeichnis zurück.
@@ -67,7 +68,7 @@ namespace pfadfinder
          * @param app_name Der Name der Anwendung.
          * @return std::optional<fs::path> Das Benutzer-Datenverzeichnis oder std::nullopt.
          */
-        [[nodiscard]] virtual std::optional<fs::path> data_dir(const fs::path& exe_dir, const std::string& app_name) const;
+        [[nodiscard]] virtual std::optional<fs::path> data_dir(const fs::path& exe_dir, std::string_view app_name) const;
 
         /**
          * @brief Gibt das Benutzer-spezifische Konfigurationsverzeichnis zurück.
@@ -81,7 +82,7 @@ namespace pfadfinder
          * @return std::optional<fs::path> Das Benutzer-spezifische Konfigurationsverzeichnis oder std::nullopt.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::optional<fs::path> user_config_dir(const fs::path& exe_dir, const std::string& app_name) const;
+        [[nodiscard]] virtual std::optional<fs::path> user_config_dir(const fs::path& exe_dir, std::string_view app_name) const;
 
         /**
          * @brief Gibt das Benutzer-spezifische Cache-Verzeichnis zurück.
@@ -95,7 +96,7 @@ namespace pfadfinder
          * @return std::optional<fs::path> Das Benutzer-spezifische Cache-Verzeichnis oder std::nullopt.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::optional<fs::path> cache_dir(const fs::path& exe_dir, const std::string& app_name) const;
+        [[nodiscard]] virtual std::optional<fs::path> cache_dir(const fs::path& exe_dir, std::string_view app_name) const;
 
         /**
          * @brief Gibt das Benutzer-spezifische Log-Verzeichnis zurück.
@@ -109,7 +110,7 @@ namespace pfadfinder
          * @return std::optional<fs::path> Das Benutzer-spezifische Log-Verzeichnis oder std::nullopt.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::optional<fs::path> log_dir(const fs::path& exe_dir, const std::string& app_name) const;
+        [[nodiscard]] virtual std::optional<fs::path> log_dir(const fs::path& exe_dir, std::string_view app_name) const;
 
         /**
          * @brief Gibt das temporäre Verzeichnis zurück.
@@ -122,7 +123,7 @@ namespace pfadfinder
          * @return std::optional<fs::path> Das temporäre Verzeichnis oder std::nullopt.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::optional<fs::path> temp_dir(const std::string& app_name) const;
+        [[nodiscard]] virtual std::optional<fs::path> temp_dir(std::string_view app_name) const;
 
         /**
          * @brief Gibt das Home-Verzeichnis des Benutzers zurück.
@@ -142,6 +143,6 @@ namespace pfadfinder
          * 
          * @note Linux-Backend erlaubt nur Lesen von /etc (kleinster gemeinsamer Nenner).
          */
-        [[nodiscard]] virtual std::optional<fs::path> shared_config_dir(const std::string& app_name) const;
+        [[nodiscard]] virtual std::optional<fs::path> shared_config_dir(std::string_view app_name) const;
     };
 }
