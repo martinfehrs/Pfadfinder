@@ -79,8 +79,6 @@ namespace pfadfinder
         if (!resolved)
             return nullptr;
 
-        // unique_ptr mit free-Deleter: gibt den Puffer auch dann frei,
-        // wenn die Rueckgabe-Konvertierung eine Ausnahme wirft
         const std::unique_ptr<char, decltype(&std::free)> guard{ resolved, &std::free };
 
         return concat_c_strings({ std::string_view{ resolved } });
