@@ -29,9 +29,9 @@ namespace test_backend
 {
     using char_type = pfadfinder::default_system_environment::char_type;
 
-    [[nodiscard]] std::unique_ptr<char_type[]> make_test_c_string(std::string_view str)
+    [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> make_test_c_string(std::string_view str)
     {
-        auto result = std::make_unique<char_type[]>(str.size() + 1);
+        auto result = pfadfinder::default_system_environment::allocate_path(str.size() + 1);
 
         // Zeichen einzeln konvertieren: char_type ist unter Windows wchar_t,
         // ein byteweises memcpy würde die schmalen char in wchar_t-Elemente packen
@@ -62,47 +62,47 @@ namespace test_backend
         test_system_environment(test_system_environment&&) = default;
         test_system_environment& operator=(test_system_environment&&) = default;
 
-        [[nodiscard]] std::unique_ptr<char_type[]> executable_path() const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> executable_path() const override
         {
             return make_test_c_string(base_temp_dir + "/bin/test_app");
         }
 
-        [[nodiscard]] std::unique_ptr<char_type[]> static_data_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> static_data_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
         {
             return make_test_c_string(base_temp_dir + "/share/" + std::string{ app_name });
         }
 
-        [[nodiscard]] std::unique_ptr<char_type[]> data_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> data_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
         {
             return make_test_c_string(base_temp_dir + "/home/.local/share/" + std::string{ app_name });
         }
 
-        [[nodiscard]] std::unique_ptr<char_type[]> user_config_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> user_config_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
         {
             return make_test_c_string(base_temp_dir + "/home/.config/" + std::string{ app_name });
         }
 
-        [[nodiscard]] std::unique_ptr<char_type[]> cache_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> cache_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
         {
             return make_test_c_string(base_temp_dir + "/home/.cache/" + std::string{ app_name });
         }
 
-        [[nodiscard]] std::unique_ptr<char_type[]> log_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> log_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
         {
             return make_test_c_string(base_temp_dir + "/home/.local/state/" + std::string{ app_name } + "/log");
         }
 
-        [[nodiscard]] std::unique_ptr<char_type[]> temp_dir(std::string_view app_name) const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> temp_dir(std::string_view app_name) const override
         {
             return make_test_c_string(base_temp_dir + "/tmp/" + std::string{ app_name });
         }
 
-        [[nodiscard]] std::unique_ptr<char_type[]> home_dir() const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> home_dir() const override
         {
             return make_test_c_string(base_temp_dir + "/home");
         }
 
-        [[nodiscard]] std::unique_ptr<char_type[]> shared_config_dir(std::string_view app_name) const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> shared_config_dir(std::string_view app_name) const override
         {
             return make_test_c_string(base_temp_dir + "/var/lib/" + std::string{ app_name });
         }
@@ -111,12 +111,12 @@ namespace test_backend
     // Mock-Backend, das für executable_path und home_dir nullptr zurückgibt
     struct failing_test_system_environment : pfadfinder::default_system_environment
     {
-        [[nodiscard]] std::unique_ptr<char_type[]> executable_path() const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> executable_path() const override
         {
             return nullptr;
         }
 
-        [[nodiscard]] std::unique_ptr<char_type[]> home_dir() const override
+        [[nodiscard]] std::unique_ptr<char_type[], pfadfinder::default_system_environment::path_deleter> home_dir() const override
         {
             return nullptr;
         }

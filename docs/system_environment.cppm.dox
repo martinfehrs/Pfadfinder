@@ -11,9 +11,12 @@
  * This class provides the interface for platform-specific path determination.
  * The concrete method definitions are provided by platform-specific implementation modules.
  *
- * The methods return the path as std::unique_ptr<char_type[]> (dynamically allocated,
+ * The methods return the path as std::unique_ptr<char_type[], path_deleter> (dynamically allocated,
  * null-terminated C string of arbitrary length). char_type is fs::path::value_type:
  * char on Unix, wchar_t on Windows. On failure nullptr is returned.
+ * The deleter is a function pointer wrapped in path_deleter: delete_path for new[] buffers,
+ * free_path for malloc buffers (e.g. realpath), so backends can hand over libc-allocated
+ * buffers without copying.
  * The conversion to fs::path takes place at a higher level (application_environment).
  *
  * @note On Linux, the paths data_dir (~/.local/share), user_config_dir (~/.config),
@@ -25,13 +28,13 @@
  */
 
 /**
- * @fn virtual std::unique_ptr<char_type[]> pfadfinder::default_system_environment::executable_path() const
+ * @fn virtual std::unique_ptr<char_type[], path_deleter> pfadfinder::default_system_environment::executable_path() const
  * @brief Returns the full path to the executable file.
- * @return std::unique_ptr<char_type[]> The absolute path to the executable file as C string or nullptr.
+ * @return std::unique_ptr<char_type[], path_deleter> The absolute path to the executable file as C string or nullptr.
  */
 
 /**
- * @fn virtual std::unique_ptr<char_type[]> pfadfinder::default_system_environment::static_data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
+ * @fn virtual std::unique_ptr<char_type[], path_deleter> pfadfinder::default_system_environment::static_data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
  * @brief Returns the static data directory of the application.
  *
  * On Linux: /usr/share/\<appname\> (derived from the binary directory).
@@ -40,11 +43,11 @@
  *
  * @param exe_dir The directory of the executable file.
  * @param app_name The name of the application.
- * @return std::unique_ptr<char_type[]> The static data directory as C string or nullptr.
+ * @return std::unique_ptr<char_type[], path_deleter> The static data directory as C string or nullptr.
  */
 
 /**
- * @fn virtual std::unique_ptr<char_type[]> pfadfinder::default_system_environment::data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
+ * @fn virtual std::unique_ptr<char_type[], path_deleter> pfadfinder::default_system_environment::data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
  * @brief Returns the user-specific data directory of the application.
  *
  * On Linux: ~/.local/share/\<appname\>.
@@ -53,12 +56,12 @@
  *
  * @param exe_dir The directory of the executable file.
  * @param app_name The name of the application.
- * @return std::unique_ptr<char_type[]> The user-specific data directory as C string or nullptr.
+ * @return std::unique_ptr<char_type[], path_deleter> The user-specific data directory as C string or nullptr.
  * @note The XDG environment variables are not respected.
  */
 
 /**
- * @fn virtual std::unique_ptr<char_type[]> pfadfinder::default_system_environment::user_config_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
+ * @fn virtual std::unique_ptr<char_type[], path_deleter> pfadfinder::default_system_environment::user_config_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
  * @brief Returns the user-specific configuration directory of the application.
  *
  * On Linux: ~/.config/\<appname\> (XDG standard).
@@ -67,12 +70,12 @@
  *
  * @param exe_dir The directory of the executable file.
  * @param app_name The name of the application.
- * @return std::unique_ptr<char_type[]> The user-specific configuration directory as C string or nullptr.
+ * @return std::unique_ptr<char_type[], path_deleter> The user-specific configuration directory as C string or nullptr.
  * @note The XDG environment variables are not respected.
  */
 
 /**
- * @fn virtual std::unique_ptr<char_type[]> pfadfinder::default_system_environment::cache_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
+ * @fn virtual std::unique_ptr<char_type[], path_deleter> pfadfinder::default_system_environment::cache_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
  * @brief Returns the user-specific cache directory of the application.
  *
  * On Linux: ~/.cache/\<appname\> (XDG standard).
@@ -81,12 +84,12 @@
  *
  * @param exe_dir The directory of the executable file.
  * @param app_name The name of the application.
- * @return std::unique_ptr<char_type[]> The user-specific cache directory as C string or nullptr.
+ * @return std::unique_ptr<char_type[], path_deleter> The user-specific cache directory as C string or nullptr.
  * @note The XDG environment variables are not respected.
  */
 
 /**
- * @fn virtual std::unique_ptr<char_type[]> pfadfinder::default_system_environment::log_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
+ * @fn virtual std::unique_ptr<char_type[], path_deleter> pfadfinder::default_system_environment::log_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const
  * @brief Returns the user-specific log directory of the application.
  *
  * On Linux: ~/.local/state/\<appname\>/log (XDG standard).
@@ -95,12 +98,12 @@
  *
  * @param exe_dir The directory of the executable file.
  * @param app_name The name of the application.
- * @return std::unique_ptr<char_type[]> The user-specific log directory as C string or nullptr.
+ * @return std::unique_ptr<char_type[], path_deleter> The user-specific log directory as C string or nullptr.
  * @note The XDG environment variables are not respected.
  */
 
 /**
- * @fn virtual std::unique_ptr<char_type[]> pfadfinder::default_system_environment::temp_dir(std::string_view app_name) const
+ * @fn virtual std::unique_ptr<char_type[], path_deleter> pfadfinder::default_system_environment::temp_dir(std::string_view app_name) const
  * @brief Returns the temporary directory of the application.
  *
  * On Linux: /tmp/\<appname\> or system-wide temp directory.
@@ -108,18 +111,18 @@
  * On Windows: %TEMP%/\<appname\>.
  *
  * @param app_name The name of the application.
- * @return std::unique_ptr<char_type[]> The temporary directory as C string or nullptr.
+ * @return std::unique_ptr<char_type[], path_deleter> The temporary directory as C string or nullptr.
  * @note The XDG environment variables are not respected.
  */
 
 /**
- * @fn virtual std::unique_ptr<char_type[]> pfadfinder::default_system_environment::home_dir() const
+ * @fn virtual std::unique_ptr<char_type[], path_deleter> pfadfinder::default_system_environment::home_dir() const
  * @brief Returns the user's home directory.
- * @return std::unique_ptr<char_type[]> The user's home directory as C string or nullptr.
+ * @return std::unique_ptr<char_type[], path_deleter> The user's home directory as C string or nullptr.
  */
 
 /**
- * @fn virtual std::unique_ptr<char_type[]> pfadfinder::default_system_environment::shared_config_dir(std::string_view app_name) const
+ * @fn virtual std::unique_ptr<char_type[], path_deleter> pfadfinder::default_system_environment::shared_config_dir(std::string_view app_name) const
  * @brief Returns the shared configuration directory.
  *
  * On Linux: /etc/\<appname\>.
@@ -127,7 +130,7 @@
  * On Windows: %ALLUSERSAPPDATA%/\<appname\>.
  *
  * @param app_name The name of the application.
- * @return std::unique_ptr<char_type[]> The shared configuration directory as C string or nullptr.
+ * @return std::unique_ptr<char_type[], path_deleter> The shared configuration directory as C string or nullptr.
  *
  * @note Linux backend only allows reading from /etc (least common denominator).
  */
