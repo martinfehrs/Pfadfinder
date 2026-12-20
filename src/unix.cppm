@@ -30,11 +30,6 @@ namespace fs = std::filesystem;
 
 namespace pfadfinder
 {
-    /**
-     * @brief Konkateniert mehrere Zeichenketten in einen dynamisch alloziierten, nullterminierten Puffer.
-     * @param parts Die zu konkatenierenden Zeichenketten.
-     * @return std::unique_ptr<default_system_environment::char_type[]> Der alloziierte Puffer.
-     */
     [[nodiscard]] std::unique_ptr<default_system_environment::char_type[]> concat_c_strings(std::initializer_list<std::string_view> parts)
     {
         std::size_t total = 0;
@@ -54,12 +49,6 @@ namespace pfadfinder
         return result;
     }
 
-    /**
-     * @brief Hängt einen Unterpfad an einen Basis-Pfad an und fügt bei Bedarf ein '/' ein.
-     * @param base Der Basis-Pfad.
-     * @param leaf Der anzuhängende Pfadbestandteil.
-     * @return std::unique_ptr<default_system_environment::char_type[]> Der zusammengesetzte Pfad.
-     */
     [[nodiscard]] std::unique_ptr<default_system_environment::char_type[]> join_path_c_string(std::string_view base, std::string_view leaf)
     {
         if (base.empty() || base.back() == '/' || leaf.empty() || leaf.front() == '/')
@@ -68,11 +57,6 @@ namespace pfadfinder
         return concat_c_strings({ base, "/", leaf });
     }
 
-    /**
-     * @brief Ermittelt das Elternverzeichnis eines Pfades (alles vor dem letzten '/').
-     * @param path Der Pfad.
-     * @return std::string_view Das Elternverzeichnis.
-     */
     [[nodiscard]] std::string_view parent_dir_of(std::string_view path)
     {
         const auto pos = path.find_last_of('/');

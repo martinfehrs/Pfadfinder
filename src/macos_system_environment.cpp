@@ -72,9 +72,6 @@ namespace pfadfinder
         return concat_c_strings({ parent_dir_of(exe_dir), "/Resources/", app_name });
     }
 
-    /**
-     * @brief Loest einen Pfad mit realpath auf (dynamisch alloziiert, beliebige Laenge).
-     */
     [[nodiscard]] std::unique_ptr<default_system_environment::char_type[]> realpath_dynamic(const char* path)
     {
         char* resolved = realpath(path, nullptr);
