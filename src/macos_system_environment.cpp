@@ -15,7 +15,6 @@ module;
 #include <memory>
 #include <string>
 #include <string_view>
-#include <vector>
 
 module pfadfinder;
 
@@ -25,13 +24,12 @@ namespace fs = std::filesystem;
 
 namespace pfadfinder
 {
-    [[nodiscard]] bool is_macos_bundle(std::basic_string_view<default_system_environment::char_type> exe_dir)
+    [[nodiscard]] bool is_macos_bundle(std::basic_string_view<default_system_environment::char_type> exe_dir) noexcept
     {
-        const std::string exe_dir_str{ exe_dir };
-        return exe_dir_str.find("Contents/MacOS") != std::string::npos;
+        return exe_dir.find("Contents/MacOS") != std::basic_string_view<default_system_environment::char_type>::npos;
     }
 
-    [[nodiscard]] default_system_environment::string_pointer get_macos_user_data_dir(std::string_view app_name)
+    [[nodiscard]] default_system_environment::string_pointer get_macos_user_data_dir(std::string_view app_name) noexcept
     {
         auto home = get_home_dir();
         if (!home)
@@ -40,7 +38,7 @@ namespace pfadfinder
         return concat_c_strings({ home.get(), "/Library/Application Support/", app_name });
     }
 
-    [[nodiscard]] default_system_environment::string_pointer get_macos_user_config_dir(std::string_view app_name)
+    [[nodiscard]] default_system_environment::string_pointer get_macos_user_config_dir(std::string_view app_name) noexcept
     {
         auto home = get_home_dir();
         if (!home)
@@ -49,7 +47,7 @@ namespace pfadfinder
         return concat_c_strings({ home.get(), "/Library/Preferences/", app_name });
     }
 
-    [[nodiscard]] default_system_environment::string_pointer get_macos_user_cache_dir(std::string_view app_name)
+    [[nodiscard]] default_system_environment::string_pointer get_macos_user_cache_dir(std::string_view app_name) noexcept
     {
         auto home = get_home_dir();
         if (!home)
@@ -58,7 +56,7 @@ namespace pfadfinder
         return concat_c_strings({ home.get(), "/Library/Caches/", app_name });
     }
 
-    [[nodiscard]] default_system_environment::string_pointer get_macos_user_log_dir(std::string_view app_name)
+    [[nodiscard]] default_system_environment::string_pointer get_macos_user_log_dir(std::string_view app_name) noexcept
     {
         auto home = get_home_dir();
         if (!home)
@@ -67,12 +65,12 @@ namespace pfadfinder
         return concat_c_strings({ home.get(), "/Library/Logs/", app_name });
     }
 
-    [[nodiscard]] default_system_environment::string_pointer get_macos_bundle_static_data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name)
+    [[nodiscard]] default_system_environment::string_pointer get_macos_bundle_static_data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) noexcept
     {
         return concat_c_strings({ parent_dir_of(exe_dir), "/Resources/", app_name });
     }
 
-    [[nodiscard]] default_system_environment::string_pointer realpath_dynamic(const char* path)
+    [[nodiscard]] default_system_environment::string_pointer realpath_dynamic(const char* path) noexcept
     {
         char* resolved = realpath(path, nullptr);
 
@@ -82,70 +80,73 @@ namespace pfadfinder
         return { resolved, &default_system_environment::free_path };
     }
 
-    default_system_environment::string_pointer default_system_environment::executable_path() const
+    default_system_environment::string_pointer default_system_environment::executable_path() const noexcept
     {
         char path[PATH_MAX]{};
         uint32_t size = sizeof(path);
 
         if (_NSGetExecutablePath(static_cast<char*>(path), &size) != 0)
         {
-            std::vector<char> buffer(size);
+            auto buffer = default_system_environment::allocate_path(size);
 
-            if (_NSGetExecutablePath(buffer.data(), &size) != 0)
+            if (!buffer)
                 return nullptr;
 
-            return realpath_dynamic(buffer.data());
+            if (_NSGetExecutablePath(buffer.get(), &size) != 0)
+                return nullptr;
+
+            return realpath_dynamic(buffer.get());
         }
 
         return realpath_dynamic(static_cast<const char*>(path));
     }
 
-    default_system_environment::string_pointer default_system_environment::static_data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::static_data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const noexcept
     {
         return is_macos_bundle(exe_dir)
             ? get_macos_bundle_static_data_dir(exe_dir, app_name)
             : get_unix_static_data_dir(exe_dir, app_name);
     }
 
-    default_system_environment::string_pointer default_system_environment::data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const noexcept
     {
         return is_macos_bundle(exe_dir)
             ? get_macos_user_data_dir(app_name)
             : get_unix_user_data_dir(app_name);
     }
 
-    default_system_environment::string_pointer default_system_environment::user_config_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::user_config_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const noexcept
     {
         return is_macos_bundle(exe_dir)
             ? get_macos_user_config_dir(app_name)
             : get_unix_user_config_dir(app_name);
     }
 
-    default_system_environment::string_pointer default_system_environment::cache_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::cache_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const noexcept
     {
         return is_macos_bundle(exe_dir)
             ? get_macos_user_cache_dir(app_name)
             : get_unix_user_cache_dir(app_name);
     }
 
-    default_system_environment::string_pointer default_system_environment::log_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::log_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const noexcept
     {
         return is_macos_bundle(exe_dir)
             ? get_macos_user_log_dir(app_name)
             : get_unix_user_log_dir(app_name);
     }
 
-    default_system_environment::string_pointer default_system_environment::temp_dir(std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::temp_dir(std::string_view app_name) const noexcept
     {
         return get_temp_dir(app_name);
     }
 
-    default_system_environment::string_pointer default_system_environment::home_dir() const
+    default_system_environment::string_pointer default_system_environment::home_dir() const noexcept
     {
         return get_home_dir();
     }
 
-    default_system_environment::string_pointer default_system_environment::shared_config_dir(std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::shared_config_dir(std::string_view app_name) const noexcept
     {
         return concat_c_strings({ "/Library/Preferences/", app_name });
     }

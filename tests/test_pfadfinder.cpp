@@ -51,7 +51,7 @@ namespace test_backend
             fs::create_directories(base_temp_dir);
         }
 
-        ~test_system_environment() override
+        ~test_system_environment() noexcept override
         {
             // Aufräumen
             fs::remove_all(base_temp_dir);
@@ -62,47 +62,47 @@ namespace test_backend
         test_system_environment(test_system_environment&&) = default;
         test_system_environment& operator=(test_system_environment&&) = default;
 
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer executable_path() const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer executable_path() const noexcept override
         {
             return make_test_c_string(base_temp_dir + "/bin/test_app");
         }
 
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer static_data_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer static_data_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const noexcept override
         {
             return make_test_c_string(base_temp_dir + "/share/" + std::string{ app_name });
         }
 
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer data_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer data_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const noexcept override
         {
             return make_test_c_string(base_temp_dir + "/home/.local/share/" + std::string{ app_name });
         }
 
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer user_config_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer user_config_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const noexcept override
         {
             return make_test_c_string(base_temp_dir + "/home/.config/" + std::string{ app_name });
         }
 
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer cache_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer cache_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const noexcept override
         {
             return make_test_c_string(base_temp_dir + "/home/.cache/" + std::string{ app_name });
         }
 
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer log_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer log_dir(std::basic_string_view<char_type> /*exe_dir*/, std::string_view app_name) const noexcept override
         {
             return make_test_c_string(base_temp_dir + "/home/.local/state/" + std::string{ app_name } + "/log");
         }
 
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer temp_dir(std::string_view app_name) const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer temp_dir(std::string_view app_name) const noexcept override
         {
             return make_test_c_string(base_temp_dir + "/tmp/" + std::string{ app_name });
         }
 
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer home_dir() const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer home_dir() const noexcept override
         {
             return make_test_c_string(base_temp_dir + "/home");
         }
 
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer shared_config_dir(std::string_view app_name) const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer shared_config_dir(std::string_view app_name) const noexcept override
         {
             return make_test_c_string(base_temp_dir + "/var/lib/" + std::string{ app_name });
         }
@@ -111,12 +111,12 @@ namespace test_backend
     // Mock-Backend, das für executable_path und home_dir nullptr zurückgibt
     struct failing_test_system_environment : pfadfinder::default_system_environment
     {
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer executable_path() const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer executable_path() const noexcept override
         {
             return nullptr;
         }
 
-        [[nodiscard]] pfadfinder::default_system_environment::string_pointer home_dir() const override
+        [[nodiscard]] pfadfinder::default_system_environment::string_pointer home_dir() const noexcept override
         {
             return nullptr;
         }
