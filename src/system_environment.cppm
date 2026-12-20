@@ -6,8 +6,9 @@
 
 module;
 
+#include <cstdlib>
 #include <filesystem>
-#include <optional>
+#include <memory>
 #include <string>
 #include <string_view>
 
@@ -24,10 +25,75 @@ namespace pfadfinder
      *
      * Diese Klasse bietet plattformspezifische Implementierungen zur Pfadermittlung.
      * Die konkreten Methodendefinitionen werden durch plattformspezifische Implementierungsmodule bereitgestellt.
+     *
+     * Die Methoden liefern den Pfad als string_pointer (dynamisch alloziierte,
+     * nullterminierte C-Zeichenkette beliebiger Länge) zurück. Bei Misserfolg wird nullptr zurückgegeben.
+     * Der Deleter ist ein Funktionszeiger: delete_path für new[]-Puffer, free_path für malloc-Puffer
+     * (z. B. realpath). So kann ein Backend libc-alloziierte Puffer ohne Kopie durchreichen.
+     * Die Umwandlung in fs::path erfolgt erst auf höherer Ebene (application_environment).
      */
     export class default_system_environment
     {
     public:
+        /**
+         * @brief Zeichentyp der Pfad-C-Zeichenketten: char unter Unix, wchar_t unter Windows.
+         */
+        using char_type = fs::path::value_type;
+
+        /**
+         * @brief Deleter für mit new[] alloziierte Puffer.
+         * @param p Der freizugebende Puffer.
+         */
+        static void delete_path(char_type* p)
+        {
+            delete[] p;
+        }
+
+        /**
+         * @brief Deleter für mit malloc/realloc alloziierte Puffer (z. B. realpath).
+         * @param p Der freizugebende Puffer.
+         */
+        static void free_path(char_type* p)
+        {
+            std::free(p); // NOLINT(cppcoreguidelines-no-malloc)
+        }
+
+        /**
+         * @brief Deleter für die Pfad-C-Zeichenketten: kapselt einen Funktionszeiger auf die Freigabefunktion.
+         *
+         * Als eigener Typ (kein nackter Funktionszeiger) ausgeführt, damit std::unique_ptr
+         * default-konstruierbar bleibt und nullptr-Rückgaben möglich sind.
+         * Standard-Deleter ist delete_path (new[]); für malloc-Puffer wird free_path übergeben.
+         */
+        struct path_deleter
+        {
+            void (*free_fn)(char_type*) = &delete_path;
+
+            path_deleter() = default;
+
+            path_deleter(void (*f)(char_type*)) : free_fn(f) {}
+
+            void operator()(char_type* p) const
+            {
+                free_fn(p);
+            }
+        };
+
+        /**
+         * @brief Typalias für die zurückgegebenen Pfad-C-Zeichenketten.
+         */
+        using string_pointer = std::unique_ptr<char_type[], path_deleter>;
+
+        /**
+         * @brief Alloziiert einen Puffer für eine C-Zeichenkette mit delete_path-Deleter.
+         * @param count Anzahl der Zeichen (inkl. NUL-Terminator).
+         * @return string_pointer Der alloziierte Puffer.
+         */
+        [[nodiscard]] static string_pointer allocate_path(std::size_t count)
+        {
+            return string_pointer{ new char_type[count] };
+        }
+
         default_system_environment() = default;
 
         /** @brief Virtueller Destruktor für korrekte Ableitung. */
@@ -40,109 +106,109 @@ namespace pfadfinder
 
         /**
          * @brief Gibt den vollständigen Pfad zur ausführbaren Datei zurück.
-         * @return std::optional<fs::path> Der absolute Pfad zur ausführbaren Datei oder std::nullopt.
+         * @return string_pointer Der absolute Pfad zur ausführbaren Datei als C-Zeichenkette oder nullptr.
          */
-        [[nodiscard]] virtual std::optional<fs::path> executable_path() const;
+        [[nodiscard]] virtual string_pointer executable_path() const;
 
         /**
          * @brief Gibt das statische Datenverzeichnis zurück.
-         * 
+         *
          * Unter Linux: /usr/share/\<appname\> (abgeleitet vom Binärverzeichnis).
          * Unter macOS: Resources-Verzeichnis bei gebündelten Anwendungen, sonst share-Verzeichnis.
          * Unter Windows: Gleich dem Binärverzeichnis.
-         * 
+         *
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return fs::path Das statische Datenverzeichnis.
+         * @return string_pointer Das statische Datenverzeichnis als C-Zeichenkette oder nullptr.
          */
-        [[nodiscard]] virtual fs::path static_data_dir(const fs::path& exe_dir, std::string_view app_name) const;
+        [[nodiscard]] virtual string_pointer static_data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const;
 
         /**
          * @brief Gibt das Benutzer-Datenverzeichnis zurück.
-         * 
+         *
          * Unter Linux: ~/.local/share/\<appname\>.
          * Unter macOS: ~/Library/Application Support/\<appname\> (Bundle) oder ~/.local/share/\<appname\> (CLI).
          * Unter Windows: \%APPDATA\%/\<appname\>.
-         * 
+         *
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return std::optional<fs::path> Das Benutzer-Datenverzeichnis oder std::nullopt.
+         * @return string_pointer Das Benutzer-Datenverzeichnis als C-Zeichenkette oder nullptr.
          */
-        [[nodiscard]] virtual std::optional<fs::path> data_dir(const fs::path& exe_dir, std::string_view app_name) const;
+        [[nodiscard]] virtual string_pointer data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const;
 
         /**
          * @brief Gibt das Benutzer-spezifische Konfigurationsverzeichnis zurück.
-         * 
+         *
          * Unter Linux: ~/.config/\<appname\>.
          * Unter macOS: ~/Library/Preferences/\<appname\> (Bundle) oder ~/.config/\<appname\> (CLI).
          * Unter Windows: \%APPDATA\%/\<appname\>.
-         * 
+         *
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return std::optional<fs::path> Das Benutzer-spezifische Konfigurationsverzeichnis oder std::nullopt.
+         * @return string_pointer Das Benutzer-spezifische Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::optional<fs::path> user_config_dir(const fs::path& exe_dir, std::string_view app_name) const;
+        [[nodiscard]] virtual string_pointer user_config_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const;
 
         /**
          * @brief Gibt das Benutzer-spezifische Cache-Verzeichnis zurück.
-         * 
+         *
          * Unter Linux: ~/.cache/\<appname\>.
          * Unter macOS: ~/Library/Caches/\<appname\> (Bundle) oder ~/.cache/\<appname\> (CLI).
          * Unter Windows: \%LOCALAPPDATA\%/\<appname\>/Cache.
-         * 
+         *
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return std::optional<fs::path> Das Benutzer-spezifische Cache-Verzeichnis oder std::nullopt.
+         * @return string_pointer Das Benutzer-spezifische Cache-Verzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::optional<fs::path> cache_dir(const fs::path& exe_dir, std::string_view app_name) const;
+        [[nodiscard]] virtual string_pointer cache_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const;
 
         /**
          * @brief Gibt das Benutzer-spezifische Log-Verzeichnis zurück.
-         * 
+         *
          * Unter Linux: ~/.local/state/\<appname\>/log.
          * Unter macOS: ~/Library/Logs/\<appname\> (Bundle) oder ~/.local/state/\<appname\>/log (CLI).
          * Unter Windows: \%LOCALAPPDATA\%/\<appname\>/Logs.
-         * 
+         *
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return std::optional<fs::path> Das Benutzer-spezifische Log-Verzeichnis oder std::nullopt.
+         * @return string_pointer Das Benutzer-spezifische Log-Verzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::optional<fs::path> log_dir(const fs::path& exe_dir, std::string_view app_name) const;
+        [[nodiscard]] virtual string_pointer log_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const;
 
         /**
          * @brief Gibt das temporäre Verzeichnis zurück.
-         * 
+         *
          * Unter Linux: /tmp/\<appname\> oder systemweites Temp-Verzeichnis.
          * Unter macOS: /tmp/\<appname\> oder ~/Library/Caches/TemporaryItems/\<appname\>.
          * Unter Windows: \%TEMP\%/\<appname\>.
-         * 
+         *
          * @param app_name Der Name der Anwendung.
-         * @return std::optional<fs::path> Das temporäre Verzeichnis oder std::nullopt.
+         * @return string_pointer Das temporäre Verzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
-        [[nodiscard]] virtual std::optional<fs::path> temp_dir(std::string_view app_name) const;
+        [[nodiscard]] virtual string_pointer temp_dir(std::string_view app_name) const;
 
         /**
          * @brief Gibt das Home-Verzeichnis des Benutzers zurück.
-         * @return std::optional<fs::path> Das Home-Verzeichnis oder std::nullopt.
+         * @return string_pointer Das Home-Verzeichnis als C-Zeichenkette oder nullptr.
          */
-        [[nodiscard]] virtual std::optional<fs::path> home_dir() const;
+        [[nodiscard]] virtual string_pointer home_dir() const;
 
         /**
          * @brief Gibt das geteilte Konfigurationsverzeichnis zurück.
-         * 
+         *
          * Unter Linux: /etc/\<appname\>.
          * Unter macOS: /Library/Preferences/\<appname\>.
          * Unter Windows: \%ALLUSERSAPPDATA\%/\<appname\>.
-         * 
+         *
          * @param app_name Der Name der Anwendung.
-         * @return std::optional<fs::path> Das geteilte Konfigurationsverzeichnis oder std::nullopt.
-         * 
+         * @return string_pointer Das geteilte Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
+         *
          * @note Linux-Backend erlaubt nur Lesen von /etc (kleinster gemeinsamer Nenner).
          */
-        [[nodiscard]] virtual std::optional<fs::path> shared_config_dir(std::string_view app_name) const;
+        [[nodiscard]] virtual string_pointer shared_config_dir(std::string_view app_name) const;
     };
 }

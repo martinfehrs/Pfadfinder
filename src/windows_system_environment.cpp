@@ -10,192 +10,171 @@ module;
 #define NOMINMAX
 #include <windows.h>
 
-#include <filesystem>
-#include <optional>
-#include <string>
+#include <cwchar>
+#include <memory>
 #include <string_view>
 
 module pfadfinder;
 
-namespace fs = std::filesystem;
-
 namespace
 {
-    [[nodiscard]] std::optional<std::wstring> acp_to_wide(std::string_view str)
+    using pfadfinder::default_system_environment;
+
+    [[nodiscard]] default_system_environment::string_pointer get_environment_variable_wide(const wchar_t* name)
+    {
+        const DWORD size = GetEnvironmentVariableW(name, nullptr, 0);
+
+        if (size == 0)
+            return nullptr;
+
+        auto buffer = default_system_environment::allocate_path(size);
+        if (GetEnvironmentVariableW(name, buffer.get(), size) == 0)
+            return nullptr;
+
+        return buffer;
+    }
+
+    [[nodiscard]] default_system_environment::string_pointer join_path(std::wstring_view base, std::wstring_view leaf)
+    {
+        const bool need_sep = !base.empty() && base.back() != L'\\' && base.back() != L'/'
+                           && !leaf.empty() && leaf.front() != L'\\' && leaf.front() != L'/';
+
+        auto result = default_system_environment::allocate_path(base.size() + (need_sep ? 1 : 0) + leaf.size() + 1);
+
+        std::size_t offset = 0;
+        if (base.size() > 0)
+        {
+            std::wmemcpy(&result[offset], base.data(), base.size());
+            offset += base.size();
+        }
+        if (need_sep)
+            result[offset++] = L'\\';
+        if (leaf.size() > 0)
+        {
+            std::wmemcpy(&result[offset], leaf.data(), leaf.size());
+            offset += leaf.size();
+        }
+        result[offset] = L'\0';
+        return result;
+    }
+
+    [[nodiscard]] default_system_environment::string_pointer acp_to_wide(std::string_view str)
     {
         if (str.empty())
-            return std::wstring{};
+        {
+            auto empty = default_system_environment::allocate_path(1);
+            empty[0] = L'\0';
+            return empty;
+        }
 
         const int wide_len = MultiByteToWideChar(CP_ACP, 0, str.data(), static_cast<int>(str.size()), nullptr, 0);
 
         if (wide_len <= 0)
-            return std::nullopt;
+            return nullptr;
 
-        std::wstring buffer(static_cast<std::size_t>(wide_len), L'\0');
-        if (MultiByteToWideChar(CP_ACP, 0, str.data(), static_cast<int>(str.size()), buffer.data(), wide_len) != wide_len)
-            return std::nullopt;
+        auto buffer = default_system_environment::allocate_path(static_cast<std::size_t>(wide_len) + 1);
+        if (MultiByteToWideChar(CP_ACP, 0, str.data(), static_cast<int>(str.size()), buffer.get(), wide_len) != wide_len)
+            return nullptr;
 
+        buffer[wide_len] = L'\0';
         return buffer;
+    }
+
+    [[nodiscard]] default_system_environment::string_pointer env_path_with_app(const wchar_t* name, std::string_view app_name)
+    {
+        auto base = get_environment_variable_wide(name);
+
+        if (!base)
+            return nullptr;
+
+        auto wide_app = acp_to_wide(app_name);
+
+        if (!wide_app)
+            return nullptr;
+
+        return join_path(base.get(), wide_app.get());
     }
 }
 
 namespace pfadfinder
 {
-    std::optional<fs::path> default_system_environment::executable_path() const
+    default_system_environment::string_pointer default_system_environment::executable_path() const
     {
         std::size_t buffer_size = MAX_PATH;
 
         for (;;)
         {
-            std::wstring buffer(buffer_size, L'\0');
-            const DWORD len = GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer_size));
+            auto buffer = default_system_environment::allocate_path(buffer_size);
+            const DWORD len = GetModuleFileNameW(nullptr, buffer.get(), static_cast<DWORD>(buffer_size));
 
             if (len == 0)
-                return std::nullopt;
+                return nullptr;
 
             if (len < buffer_size)
             {
-                buffer.resize(len);
-                return fs::path{ buffer };
+                buffer[len] = L'\0';
+                return buffer;
             }
 
             if (buffer_size >= 32768)
-                return std::nullopt;
+                return nullptr;
 
             buffer_size *= 2;
         }
     }
 
-    fs::path default_system_environment::static_data_dir(const fs::path& exe_dir, [[maybe_unused]] std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::static_data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, [[maybe_unused]] std::string_view app_name) const
     {
-        return exe_dir;
+        auto result = default_system_environment::allocate_path(exe_dir.size() + 1);
+
+        if (exe_dir.size() > 0)
+            std::wmemcpy(result.get(), exe_dir.data(), exe_dir.size());
+        result[exe_dir.size()] = L'\0';
+        return result;
     }
 
-    std::optional<fs::path> default_system_environment::data_dir([[maybe_unused]] const fs::path& exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::data_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
     {
-        DWORD size = GetEnvironmentVariableW(L"APPDATA", nullptr, 0);
-
-        if (size == 0)
-            return std::nullopt;
-
-        std::wstring buffer(size - 1, L'\0');
-        if (GetEnvironmentVariableW(L"APPDATA", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        const auto wide_app = acp_to_wide(app_name);
-
-        if (!wide_app.has_value())
-            return std::nullopt;
-
-        return fs::path{ buffer } / *wide_app;
+        return env_path_with_app(L"APPDATA", app_name);
     }
 
-    std::optional<fs::path> default_system_environment::user_config_dir([[maybe_unused]] const fs::path& exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::user_config_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
     {
-        DWORD size = GetEnvironmentVariableW(L"APPDATA", nullptr, 0);
-
-        if (size == 0)
-            return std::nullopt;
-
-        std::wstring buffer(size - 1, L'\0');
-        if (GetEnvironmentVariableW(L"APPDATA", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        const auto wide_app = acp_to_wide(app_name);
-
-        if (!wide_app.has_value())
-            return std::nullopt;
-
-        return fs::path{ buffer } / *wide_app;
+        return env_path_with_app(L"APPDATA", app_name);
     }
 
-    std::optional<fs::path> default_system_environment::cache_dir([[maybe_unused]] const fs::path& exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::cache_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
     {
-        DWORD size = GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
+        auto base = env_path_with_app(L"LOCALAPPDATA", app_name);
 
-        if (size == 0)
-            return std::nullopt;
+        if (!base)
+            return nullptr;
 
-        std::wstring buffer(size - 1, L'\0');
-        if (GetEnvironmentVariableW(L"LOCALAPPDATA", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        const auto wide_app = acp_to_wide(app_name);
-
-        if (!wide_app.has_value())
-            return std::nullopt;
-
-        return fs::path{ buffer } / *wide_app / "Cache";
+        return join_path(base.get(), L"Cache");
     }
 
-    std::optional<fs::path> default_system_environment::log_dir([[maybe_unused]] const fs::path& exe_dir, std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::log_dir([[maybe_unused]] std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const
     {
-        DWORD size = GetEnvironmentVariableW(L"LOCALAPPDATA", nullptr, 0);
+        auto base = env_path_with_app(L"LOCALAPPDATA", app_name);
 
-        if (size == 0)
-            return std::nullopt;
+        if (!base)
+            return nullptr;
 
-        std::wstring buffer(size - 1, L'\0');
-        if (GetEnvironmentVariableW(L"LOCALAPPDATA", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        const auto wide_app = acp_to_wide(app_name);
-
-        if (!wide_app.has_value())
-            return std::nullopt;
-
-        return fs::path{ buffer } / *wide_app / "Logs";
+        return join_path(base.get(), L"Logs");
     }
 
-    std::optional<fs::path> default_system_environment::temp_dir(std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::temp_dir(std::string_view app_name) const
     {
-        DWORD size = GetEnvironmentVariableW(L"TEMP", nullptr, 0);
-
-        if (size == 0)
-            return std::nullopt;
-
-        std::wstring buffer(size - 1, L'\0');
-        if (GetEnvironmentVariableW(L"TEMP", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        const auto wide_app = acp_to_wide(app_name);
-
-        if (!wide_app.has_value())
-            return std::nullopt;
-
-        return fs::path{ buffer } / *wide_app;
+        return env_path_with_app(L"TEMP", app_name);
     }
 
-    std::optional<fs::path> default_system_environment::home_dir() const
+    default_system_environment::string_pointer default_system_environment::home_dir() const
     {
-        DWORD size = GetEnvironmentVariableW(L"USERPROFILE", nullptr, 0);
-
-        if (size == 0)
-            return std::nullopt;
-
-        std::wstring buffer(size - 1, L'\0');
-        if (GetEnvironmentVariableW(L"USERPROFILE", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        return fs::path{ buffer };
+        return get_environment_variable_wide(L"USERPROFILE");
     }
 
-    std::optional<fs::path> default_system_environment::shared_config_dir(std::string_view app_name) const
+    default_system_environment::string_pointer default_system_environment::shared_config_dir(std::string_view app_name) const
     {
-        DWORD size = GetEnvironmentVariableW(L"ALLUSERSAPPDATA", nullptr, 0);
-
-        if (size == 0)
-            return std::nullopt;
-
-        std::wstring buffer(size - 1, L'\0');
-        if (GetEnvironmentVariableW(L"ALLUSERSAPPDATA", buffer.data(), size) == 0)
-            return std::nullopt;
-
-        const auto wide_app = acp_to_wide(app_name);
-
-        if (!wide_app.has_value())
-            return std::nullopt;
-
-        return fs::path{ buffer } / *wide_app;
+        return env_path_with_app(L"ALLUSERSAPPDATA", app_name);
     }
 }
