@@ -33,4 +33,5 @@ Checks:
   - cppcoreguidelines-misleading-capture-default-by-value
   - cppcoreguidelines-init-variables
   - cppcoreguidelines-no-suspend-with-lock
+  - cppcoreguidelines-avoid-capturing-lambda-coroutines
 ...
