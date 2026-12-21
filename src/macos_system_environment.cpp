@@ -6,9 +6,9 @@
 
 module;
 
-#include <sys/syslimits.h>
 #include <mach-o/dyld.h>
 
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -82,23 +82,27 @@ namespace pfadfinder
 
     default_system_environment::string_pointer default_system_environment::executable_path() const noexcept
     {
-        char path[PATH_MAX]{};
-        uint32_t size = sizeof(path);
+        constexpr uint32_t initial_buffer_size = 256; // Startgröße; meist gelingt der erste Versuch
 
-        if (_NSGetExecutablePath(static_cast<char*>(path), &size) != 0)
+        uint32_t size = initial_buffer_size;
+
+        for (;;)
         {
             auto buffer = default_system_environment::allocate_path(size);
 
             if (!buffer)
                 return nullptr;
 
-            if (_NSGetExecutablePath(buffer.get(), &size) != 0)
+            uint32_t needed = size;
+
+            if (_NSGetExecutablePath(buffer.get(), &needed) == 0)
+                return realpath_dynamic(buffer.get());
+
+            if (needed <= size)
                 return nullptr;
 
-            return realpath_dynamic(buffer.get());
+            size = needed;
         }
-
-        return realpath_dynamic(static_cast<const char*>(path));
     }
 
     default_system_environment::string_pointer default_system_environment::static_data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, std::string_view app_name) const noexcept
