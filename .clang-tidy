@@ -38,4 +38,5 @@ Checks:
   - cppcoreguidelines-c-copy-assignment-signature
   - cppcoreguidelines-macro-to-enum
   - cppcoreguidelines-non-private-member-variables-in-classes
+  - cppcoreguidelines-avoid-c-arrays
 ...
