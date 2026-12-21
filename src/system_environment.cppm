@@ -85,8 +85,10 @@ namespace pfadfinder
 
         /**
          * @brief Typalias für die zurückgegebenen Pfad-C-Zeichenketten.
+         * @note Die Array-Form von unique_ptr ist für dynamisch dimensionierte
+         *       Puffer beabsichtigt; std::array ist zur Laufzeit nicht dimensionierbar.
          */
-        using string_pointer = std::unique_ptr<char_type[], path_deleter>;
+        using string_pointer = std::unique_ptr<char_type[], path_deleter>; // NOLINT(cppcoreguidelines-avoid-c-arrays)
 
         /**
          * @brief Alloziiert einen Puffer für eine C-Zeichenkette mit delete_path-Deleter.
