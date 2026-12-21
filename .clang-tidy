@@ -34,4 +34,5 @@ Checks:
   - cppcoreguidelines-init-variables
   - cppcoreguidelines-no-suspend-with-lock
   - cppcoreguidelines-avoid-capturing-lambda-coroutines
+  - cppcoreguidelines-avoid-reference-coroutine-parameters
 ...
