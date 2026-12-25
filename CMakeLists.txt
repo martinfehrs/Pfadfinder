@@ -76,10 +76,18 @@ install(TARGETS pfadfinder
     FILE_SET CXX_MODULES DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pfadfinder
 )
 
-# Export-Targets installieren
+# Export-Targets installieren (eigene Datei, damit die konfigurierte
+# pfadfinderConfig.cmake aus cmake/pfadfinderConfig.cmake.in diese einbinden kann;
+# bisher schrieb install(EXPORT) über denselben Dateinamen pfadfinderConfig.cmake
+# und verdrängte damit die konfigurierte Config)
 install(EXPORT pfadfinderTargets
-    FILE pfadfinderConfig.cmake
+    FILE pfadfinderTargets.cmake
     NAMESPACE pfadfinder::
+    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pfadfinder
+)
+
+# Konfigurierte Config-Datei installieren (aus cmake/pfadfinderConfig.cmake.in)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/pfadfinderConfig.cmake"
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pfadfinder
 )
 
