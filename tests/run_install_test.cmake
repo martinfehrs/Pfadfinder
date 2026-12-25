@@ -70,6 +70,12 @@ if(CMAKE_HOST_WIN32 AND NOT DEFINED ENV{VCINSTALLDIR} AND NOT VCVARS_WRAPPER)
     message(FATAL_ERROR "MSVC-Umgebung konnte nicht eingerichtet werden (vswhere.exe oder vcvars64.bat nicht gefunden).")
 endif()
 
+# Frischer Ausgangspunkt: CMake überspringt beim Installieren Dateien, deren
+# Quell- und Ziel-Zeitstempel in dieselbe Sekunde fallen („Up-to-date"),
+# auch wenn sich der Inhalt geändert hat. Alte Installationen und Consumer-
+# Builds daher vollständig entfernen, damit der Test wiederholbar bleibt.
+file(REMOVE_RECURSE "${INSTALL_PREFIX}" "${CONSUMER_BUILD_DIR}")
+
 # Schritt 1: Bibliothek installieren
 message(STATUS "Schritt 1: Bibliothek installieren...")
 set(INSTALL_CMD ${CMAKE_COMMAND} --install "${PFADFINDER_BUILD_DIR}" --prefix "${INSTALL_PREFIX}")
