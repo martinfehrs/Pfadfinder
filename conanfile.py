@@ -13,6 +13,9 @@ class PfadfinderConan(ConanFile):
 
     def requirements(self):
         self.requires("catch2/3.6.0")
+        # Header-only: liefert gsl::index, gsl::at, gsl::narrow u.a. für die
+        # Bounds-Konvention (Größen size_t, Indizes gsl::index, Zugriffe gsl::at).
+        self.requires("ms-gsl/5.0.1")
         # cmake und ninja bewusst nicht als tool_requires: conan_provider.cmake
         # kann sie nicht in den PATH legen, bevor CMake sie braucht (cmake
         # läuft bereits, ninja wird beim Generieren im System-PATH gesucht).
