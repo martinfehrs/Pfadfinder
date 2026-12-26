@@ -65,13 +65,13 @@ jobs:
     # macOS: das Preset macos-llvm in CMakePresets.json setzt clang/clang++ (LLVM 22
     # steht durch den PATH-Schritt oben vorne, apple-clang hat keine Modulunterstützung)
     - name: Configure CMake
-      run: cmake --preset=conan-ci
+      run: cmake --preset=conan-release
 
     - name: Build
-      run: cmake --build --preset=conan-ci
+      run: cmake --build --preset=conan-release
 
     - name: Test
-      run: ctest --preset=conan-ci -V
+      run: ctest --preset=conan-release -V
 
     - name: Install
       run: cmake --install ${{ steps.strings.outputs.build-output-dir }} --prefix install --config Release

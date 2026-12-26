@@ -6,9 +6,9 @@ class PfadfinderConan(ConanFile):
     settings = "os", "arch", "compiler", "build_type"
 
     options = {"docs": [True, False]}
-    # Local and documentation builds include Doxygen by default. CI platform
-    # builds use the conan-ci preset with docs=False; clang-tidy also disables it.
-    default_options = {"docs": True}
+    # Doxygen is opt-in. Regular builds omit it; the conan-docs preset and
+    # the documentation workflow enable it explicitly.
+    default_options = {"docs": False}
 
     def requirements(self):
         self.requires("catch2/3.6.0")

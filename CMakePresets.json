@@ -26,11 +26,11 @@
             "inherits": "base"
         },
         {
-            "name": "conan-ci",
-            "displayName": "CI build without Doxygen",
+            "name": "conan-docs",
+            "displayName": "Documentation build with Doxygen",
             "inherits": "conan-release",
             "cacheVariables": {
-                "CONAN_INSTALL_ARGS": "--build=missing;-s:b;compiler.cppstd=20;-o=docs=False"
+                "CONAN_INSTALL_ARGS": "--build=missing;-s:b;compiler.cppstd=20;-o=docs=True"
             }
         },
         {
@@ -58,8 +58,8 @@
             "configurePreset": "conan-release"
         },
         {
-            "name": "conan-ci",
-            "configurePreset": "conan-ci"
+            "name": "conan-docs",
+            "configurePreset": "conan-docs"
         },
         {
             "name": "conan-tidy",
@@ -74,10 +74,6 @@
         {
             "name": "conan-release",
             "configurePreset": "conan-release"
-        },
-        {
-            "name": "conan-ci",
-            "configurePreset": "conan-ci"
         },
         {
             "name": "conan-debug",
