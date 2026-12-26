@@ -92,6 +92,12 @@ install(EXPORT pfadfinderTargets
     FILE pfadfinderTargets.cmake
     NAMESPACE pfadfinder::
     DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pfadfinder
+    # Erzeugt zusaetzliche Modul-Informationsdateien (modules/), damit
+    # Konsumenten die C++-Module der exportierten Targets importieren koennen.
+    # Laut CMake-Doku unterstützen exportierte Targets ohne diese Information
+    # keinen Modul-Import in konsumierenden Targets; aeltere CMake-Versionen
+    # (z.B. 3.31) tolerieren das noch, neuere (getestet: 4.5.2) nicht mehr.
+    CXX_MODULES_DIRECTORY modules
 )
 
 # Konfigurierte Config-Datei installieren (aus cmake/pfadfinderConfig.cmake.in)
