@@ -45,6 +45,14 @@ endif()
 # Compiler-Features setzen
 target_compile_features(pfadfinder PUBLIC cxx_std_20)
 
+# Microsoft GSL (header-only): wird nur in privaten Implementierungsdateien
+# verwendet (z.B. gsl::at im Backend), die öffentliche Schnittstelle bleibt
+# standardrein. PRIVATE mit BUILD_INTERFACE, damit GSL weder in der
+# Schnittstelle noch im Install-Export auftaucht (bei statischen Bibliotheken
+# würde ein bloßes PRIVATE sonst als $<LINK_ONLY:...> mit exportiert).
+find_package(Microsoft.GSL REQUIRED)
+target_link_libraries(pfadfinder PRIVATE $<BUILD_INTERFACE:Microsoft.GSL::GSL>)
+
 # ============================================================================
 # TESTS
 # ============================================================================
