@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.28)
+cmake_minimum_required(VERSION 4.3)
 
 project(Pfadfinder
     VERSION 0.9.0
@@ -68,13 +68,8 @@ add_subdirectory(tests)
 # ============================================================================
 include(GNUInstallDirs)
 
-# CMake Config + Module installieren (für find_package)
-include(CMakePackageConfigHelpers)
-configure_package_config_file(
-    ${CMAKE_CURRENT_SOURCE_DIR}/cmake/pfadfinderConfig.cmake.in
-    ${CMAKE_CURRENT_BINARY_DIR}/pfadfinderConfig.cmake
-    INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pfadfinder
-)
+# Paketbeschreibung erfolgt als CPS-Datei ueber install(PACKAGE_INFO) (siehe unten);
+# die fruehere Config-Vorlage cmake/pfadfinderConfig.cmake.in wurde entfernt.
 
 # Bibliothek installieren
 install(TARGETS pfadfinder
@@ -84,25 +79,15 @@ install(TARGETS pfadfinder
     FILE_SET CXX_MODULES DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pfadfinder
 )
 
-# Export-Targets installieren (eigene Datei, damit die konfigurierte
-# pfadfinderConfig.cmake aus cmake/pfadfinderConfig.cmake.in diese einbinden kann;
-# bisher schrieb install(EXPORT) über denselben Dateinamen pfadfinderConfig.cmake
-# und verdrängte damit die konfigurierte Config)
-install(EXPORT pfadfinderTargets
-    FILE pfadfinderTargets.cmake
-    NAMESPACE pfadfinder::
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pfadfinder
-    # Erzeugt zusaetzliche Modul-Informationsdateien (modules/), damit
-    # Konsumenten die C++-Module der exportierten Targets importieren koennen.
-    # Laut CMake-Doku unterstützen exportierte Targets ohne diese Information
-    # keinen Modul-Import in konsumierenden Targets; aeltere CMake-Versionen
-    # (z.B. 3.31) tolerieren das noch, neuere (getestet: 4.5.2) nicht mehr.
+# Paketbeschreibung als CPS-Datei (.cps) statt Config+Targets (CMake >= 4.3).
+# CXX_MODULES_DIRECTORY ist Pflicht: Nur so landen die Modul-Metadaten
+# (cpp_module_metadata mit modules.json) in der Beschreibung, und Konsumenten
+# koennen die C++-Module importieren (im Spike mit CMake 4.5.2 verifiziert).
+install(PACKAGE_INFO pfadfinder
+    EXPORT pfadfinderTargets
+    VERSION ${PROJECT_VERSION}
+    DESCRIPTION "${PROJECT_DESCRIPTION}"
     CXX_MODULES_DIRECTORY modules
-)
-
-# Konfigurierte Config-Datei installieren (aus cmake/pfadfinderConfig.cmake.in)
-install(FILES "${CMAKE_CURRENT_BINARY_DIR}/pfadfinderConfig.cmake"
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/pfadfinder
 )
 
 # pkg-config Datei installieren (nur für Linux/macOS)
