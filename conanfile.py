@@ -6,9 +6,8 @@ class PfadfinderConan(ConanFile):
     settings = "os", "arch", "compiler", "build_type"
 
     options = {"docs": [True, False]}
-    # Default True: Der build-Job soll doxygen im Graphen haben, damit sicher
-    # ist, dass die Doku nach Codeänderungen noch generiert werden kann.
-    # Der clang-tidy-Job übergibt -o=docs=False.
+    # Local and documentation builds include Doxygen by default. CI platform
+    # builds use the conan-ci preset with docs=False; clang-tidy also disables it.
     default_options = {"docs": True}
 
     def requirements(self):

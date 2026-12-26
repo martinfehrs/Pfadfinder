@@ -26,6 +26,14 @@
             "inherits": "base"
         },
         {
+            "name": "conan-ci",
+            "displayName": "CI build without Doxygen",
+            "inherits": "conan-release",
+            "cacheVariables": {
+                "CONAN_INSTALL_ARGS": "--build=missing;-s:b;compiler.cppstd=20;-o=docs=False"
+            }
+        },
+        {
             "name": "conan-tidy",
             "displayName": "clang-tidy-Variante (eigenes Profil, ohne Doxygen)",
             "inherits": "base",
@@ -50,6 +58,10 @@
             "configurePreset": "conan-release"
         },
         {
+            "name": "conan-ci",
+            "configurePreset": "conan-ci"
+        },
+        {
             "name": "conan-tidy",
             "configurePreset": "conan-tidy"
         },
@@ -62,6 +74,10 @@
         {
             "name": "conan-release",
             "configurePreset": "conan-release"
+        },
+        {
+            "name": "conan-ci",
+            "configurePreset": "conan-ci"
         },
         {
             "name": "conan-debug",
