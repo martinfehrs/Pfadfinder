@@ -27,7 +27,7 @@
         },
         {
             "name": "conan-docs",
-            "displayName": "Documentation build with Doxygen",
+            "displayName": "Dokumentations-Build mit Doxygen",
             "inherits": "conan-release",
             "cacheVariables": {
                 "CONAN_INSTALL_ARGS": "--build=missing;-s:b;compiler.cppstd=20;-o=docs=True"

@@ -6,8 +6,8 @@ class PfadfinderConan(ConanFile):
     settings = "os", "arch", "compiler", "build_type"
 
     options = {"docs": [True, False]}
-    # Doxygen is opt-in. Regular builds omit it; the conan-docs preset and
-    # the documentation workflow enable it explicitly.
+    # Doxygen ist optional. Reguläre Builds lassen es weg; nur das
+    # conan-docs-Preset und der Dokumentations-Job aktivieren es ausdrücklich.
     default_options = {"docs": False}
 
     def requirements(self):
