@@ -109,10 +109,10 @@ else()
     message(FATAL_ERROR "Bibliothek nicht gefunden in ${INSTALL_PREFIX}/lib/ (weder pfadfinder.lib noch libpfadfinder.a)")
 endif()
 
+# CPS-Schema: Root-Datei, configspezifische Datei und Modul-Metadaten.
+# Configspezifische Namen werden per GLOB aufgeloest (Release/Debug, Multi-Config).
 set(EXPECTED_FILES
     "${PFADFINDER_LIB_FILE}"
-    "${INSTALL_PREFIX}/lib/cmake/pfadfinder/pfadfinderConfig.cmake"
-    "${INSTALL_PREFIX}/lib/cmake/pfadfinder/pfadfinderTargets.cmake"
     "${INSTALL_PREFIX}/lib/cmake/pfadfinder/src/pfadfinder.cppm"
     "${INSTALL_PREFIX}/lib/cmake/pfadfinder/src/errors.cppm"
     "${INSTALL_PREFIX}/lib/cmake/pfadfinder/src/system_environment.cppm"
@@ -124,7 +124,47 @@ foreach(expected_file IN LISTS EXPECTED_FILES)
     endif()
 endforeach()
 
-message(STATUS "Alle erwarteten Dateien vorhanden.")
+if(CMAKE_HOST_WIN32)
+    set(CPS_INSTALL_DIR "${INSTALL_PREFIX}/cps/pfadfinder")
+else()
+    set(CPS_INSTALL_DIR "${INSTALL_PREFIX}/lib/cps/pfadfinder")
+endif()
+
+file(GLOB CPS_ROOT_FILES "${CPS_INSTALL_DIR}/pfadfinder.cps")
+file(GLOB CPS_CONFIG_FILES "${CPS_INSTALL_DIR}/pfadfinder@*.cps")
+file(GLOB CPS_MODULE_FILES "${CPS_INSTALL_DIR}/modules/*.modules.json")
+
+if(NOT CPS_ROOT_FILES OR NOT CPS_CONFIG_FILES OR NOT CPS_MODULE_FILES)
+    message(FATAL_ERROR "CPS-Schema unvollstaendig: Root-, Config- oder Modul-Datei fehlt")
+endif()
+
+# Die klassische Config+Targets-Installation darf nicht mehr existieren.
+if(EXISTS "${INSTALL_PREFIX}/lib/cmake/pfadfinder/pfadfinderConfig.cmake"
+   OR EXISTS "${INSTALL_PREFIX}/lib/cmake/pfadfinder/pfadfinderTargets.cmake")
+    message(FATAL_ERROR "Klassische Config+Targets-Dateien noch installiert – CPS-only nicht erreicht")
+endif()
+
+# Inhaltsmarker: Root beschreibt das Paket, die Config referenziert die
+# Modul-Metadaten, modules.json listet die Modulschnittstellen.
+list(GET CPS_ROOT_FILES 0 CPS_ROOT_FILE)
+list(GET CPS_CONFIG_FILES 0 CPS_CONFIG_FILE)
+list(GET CPS_MODULE_FILES 0 CPS_MODULE_FILE)
+file(READ "${CPS_ROOT_FILE}" CPS_ROOT_CONTENT)
+file(READ "${CPS_CONFIG_FILE}" CPS_CONFIG_CONTENT)
+file(READ "${CPS_MODULE_FILE}" CPS_MODULE_CONTENT)
+
+string(FIND "${CPS_ROOT_CONTENT}" "cps_version" POS_VERSION)
+string(FIND "${CPS_ROOT_CONTENT}" "pfadfinder" POS_NAME)
+string(FIND "${CPS_CONFIG_CONTENT}" "cpp_module_metadata" POS_META)
+string(FIND "${CPS_MODULE_CONTENT}" "pfadfinder:config_list" POS_CONFIG_LIST)
+string(FIND "${CPS_MODULE_CONTENT}" "pfadfinder:system_environment" POS_SYSENV)
+
+if(POS_VERSION EQUAL -1 OR POS_NAME EQUAL -1 OR POS_META EQUAL -1
+   OR POS_CONFIG_LIST EQUAL -1 OR POS_SYSENV EQUAL -1)
+    message(FATAL_ERROR "CPS-Inhalt entspricht nicht dem Schema (Version/Name/Modul-Metadaten)")
+endif()
+
+message(STATUS "CPS-Schema und Inhaltsmarker geprueft.")
 
 # Schritt 3: Consumer-Projekt konfigurieren (prüft find_package())
 message(STATUS "Schritt 3: Consumer-Projekt konfigurieren...")
