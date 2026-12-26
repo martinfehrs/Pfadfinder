@@ -26,6 +26,14 @@
             "inherits": "base"
         },
         {
+            "name": "conan-docs",
+            "displayName": "Dokumentations-Build mit Doxygen",
+            "inherits": "conan-release",
+            "cacheVariables": {
+                "CONAN_INSTALL_ARGS": "--build=missing;-s:b;compiler.cppstd=20;-o=docs=True"
+            }
+        },
+        {
             "name": "conan-tidy",
             "displayName": "clang-tidy-Variante (eigenes Profil, ohne Doxygen)",
             "inherits": "base",
@@ -48,6 +56,10 @@
         {
             "name": "conan-release",
             "configurePreset": "conan-release"
+        },
+        {
+            "name": "conan-docs",
+            "configurePreset": "conan-docs"
         },
         {
             "name": "conan-tidy",
