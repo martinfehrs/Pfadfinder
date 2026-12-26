@@ -124,9 +124,15 @@ foreach(expected_file IN LISTS EXPECTED_FILES)
     endif()
 endforeach()
 
-file(GLOB CPS_ROOT_FILES "${INSTALL_PREFIX}/lib/cps/pfadfinder/pfadfinder.cps")
-file(GLOB CPS_CONFIG_FILES "${INSTALL_PREFIX}/lib/cps/pfadfinder/pfadfinder@*.cps")
-file(GLOB CPS_MODULE_FILES "${INSTALL_PREFIX}/lib/cps/pfadfinder/modules/*.modules.json")
+if(CMAKE_HOST_WIN32)
+    set(CPS_INSTALL_DIR "${INSTALL_PREFIX}/cps/pfadfinder")
+else()
+    set(CPS_INSTALL_DIR "${INSTALL_PREFIX}/lib/cps/pfadfinder")
+endif()
+
+file(GLOB CPS_ROOT_FILES "${CPS_INSTALL_DIR}/pfadfinder.cps")
+file(GLOB CPS_CONFIG_FILES "${CPS_INSTALL_DIR}/pfadfinder@*.cps")
+file(GLOB CPS_MODULE_FILES "${CPS_INSTALL_DIR}/modules/*.modules.json")
 
 if(NOT CPS_ROOT_FILES OR NOT CPS_CONFIG_FILES OR NOT CPS_MODULE_FILES)
     message(FATAL_ERROR "CPS-Schema unvollstaendig: Root-, Config- oder Modul-Datei fehlt")
