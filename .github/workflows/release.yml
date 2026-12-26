@@ -21,7 +21,7 @@ jobs:
         include:
           - os: ubuntu-26.04
             build_type: release
-          - os: windows-2025-vs2026
+          - os: windows-2022
             build_type: release
           - os: macos-26
             build_type: release
@@ -64,6 +64,12 @@ jobs:
     # conan install läuft automatisch über conan_provider.cmake beim ersten find_package()
     # macOS: das Preset macos-llvm in CMakePresets.json setzt clang/clang++ (LLVM 22
     # steht durch den PATH-Schritt oben vorne, apple-clang hat keine Modulunterstützung)
+    - name: Install current CMake (>= 4.3)
+      shell: bash
+      run: |
+        python -m pip install "cmake>=4.3,<5"
+        echo "$(python -c 'import cmake; print(cmake.CMAKE_BIN_DIR)')" >> "$GITHUB_PATH"
+
     - name: Show CMake version
       run: cmake --version
 
@@ -109,7 +115,7 @@ jobs:
       matrix:
         include:
           - os: ubuntu-26.04
-          - os: windows-2025-vs2026
+          - os: windows-2022
           - os: macos-26
 
     steps:
@@ -135,6 +141,12 @@ jobs:
         cache_packages: true
 
     # Das Default-Profil (Build-Kontext) legt conan_provider.cmake selbst an
+    - name: Install current CMake (>= 4.3)
+      shell: bash
+      run: |
+        python -m pip install "cmake>=4.3,<5"
+        echo "$(python -c 'import cmake; print(cmake.CMAKE_BIN_DIR)')" >> "$GITHUB_PATH"
+
     - name: Show CMake version
       run: cmake --version
 
