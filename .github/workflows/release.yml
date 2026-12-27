@@ -21,7 +21,7 @@ jobs:
         include:
           - os: ubuntu-26.04
             build_type: release
-          - os: windows-2022
+          - os: windows-2025-vs2026
             build_type: release
           - os: macos-26
             build_type: release
@@ -106,7 +106,7 @@ jobs:
       matrix:
         include:
           - os: ubuntu-26.04
-          - os: windows-2022
+          - os: windows-2025-vs2026
           - os: macos-26
 
     steps:
