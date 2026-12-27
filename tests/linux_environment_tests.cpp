@@ -4,6 +4,7 @@
  * @author Martin Fehrs
  */
 
+#include <cstdlib>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -113,6 +114,37 @@ TEST_CASE("linux_system_environment::temp_dir returns correct path")
     auto expected = fs::temp_directory_path() / "test_app";
     REQUIRE(temp_dir != nullptr);
     REQUIRE(fs::path{ temp_dir.get() } == expected);
+}
+
+TEST_CASE("linux_system_environment::temp_dir falls back to /tmp when no temp variable is set")
+{
+    pfadfinder::test::env_guard tmpdir_guard("TMPDIR");
+    pfadfinder::test::env_guard tmp_guard("TMP");
+    pfadfinder::test::env_guard temp_guard("TEMP");
+    pfadfinder::test::env_guard tempdir_guard("TEMPDIR");
+    tmpdir_guard.unset();
+    tmp_guard.unset();
+    temp_guard.unset();
+    tempdir_guard.unset();
+
+    pfadfinder::default_system_environment backend;
+    auto temp_dir = backend.temp_dir("test_app");
+
+    REQUIRE(temp_dir != nullptr);
+    REQUIRE(fs::path{ temp_dir.get() } == fs::path("/tmp/test_app"));
+}
+
+TEST_CASE("linux_system_environment::temp_dir rejects an invalid first temp variable")
+{
+    pfadfinder::test::env_guard tmpdir_guard("TMPDIR");
+    pfadfinder::test::env_guard tmp_guard("TMP");
+    REQUIRE(::setenv("TMPDIR", "/dev/null", 1) == 0);
+    REQUIRE(::setenv("TMP", "/tmp", 1) == 0);
+
+    pfadfinder::default_system_environment backend;
+    auto temp_dir = backend.temp_dir("test_app");
+
+    REQUIRE(temp_dir == nullptr);
 }
 
 TEST_CASE("linux_system_environment::home_dir returns correct path")
