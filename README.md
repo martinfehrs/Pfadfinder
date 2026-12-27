@@ -126,7 +126,7 @@ Using an instance of the `pfadfinder::application_environment` class, you get ac
 
 ## Requirements
 
-- C++20
+- C++23
 - CMake 3.28 or higher
 - Ninja (in PATH)
 - Compiler with C++ module support (GCC 15, Clang 19, MSVC 19.40+)
@@ -176,7 +176,9 @@ cmake --build --preset=conan-debug
 ### Without customizations
 
 ```cpp
-import std;
+#include <cstdio>
+#include <print>
+
 import pfadfinder;
 
 int main() try
@@ -201,7 +203,9 @@ catch(const pfadfinder::error& e)
 ### With custom application name
 
 ```cpp
-import std;
+#include <cstdio>
+#include <print>
+
 import pfadfinder;
 
 int main() try
@@ -226,7 +230,13 @@ catch(const pfadfinder::error& e)
 ### With custom system environment
 
 ```cpp
-import std;
+#include <cstdio>
+#include <filesystem>
+#include <format>
+#include <optional>
+#include <print>
+#include <string>
+
 import pfadfinder;
 
 namespace fs = std::filesystem;

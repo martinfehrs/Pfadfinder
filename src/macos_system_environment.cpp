@@ -82,9 +82,9 @@ namespace pfadfinder
 
     default_system_environment::string_pointer default_system_environment::executable_path() const noexcept
     {
-        constexpr uint32_t initial_buffer_size = 256; // Startgröße; meist gelingt der erste Versuch
+        constexpr std::uint32_t initial_buffer_size = 256; // Startgröße; meist gelingt der erste Versuch
 
-        uint32_t size = initial_buffer_size;
+        std::uint32_t size = initial_buffer_size;
 
         for (;;)
         {
@@ -93,7 +93,7 @@ namespace pfadfinder
             if (!buffer)
                 return nullptr;
 
-            uint32_t needed = size;
+            std::uint32_t needed = size;
 
             if (_NSGetExecutablePath(buffer.get(), &needed) == 0)
                 return realpath_dynamic(buffer.get());
