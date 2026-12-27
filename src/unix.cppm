@@ -65,7 +65,7 @@ namespace pfadfinder
         const auto pos = path.find_last_of('/');
 
         if (pos == std::string_view::npos)
-            return nullptr;
+            return {};
 
         return path.substr(0, pos);
     }

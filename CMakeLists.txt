@@ -12,9 +12,9 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # KOMPILIERUNG
 # ============================================================================
 
-# C++20-Standard aktivieren (ohne Erweiterungen: gnu++20 definiert z.B. das
+# C++23-Standard aktivieren (ohne Erweiterungen: gnu++23 definiert z.B. das
 # Makro "unix", was mit dem Modul-Partitionsnamen unix kollidiert)
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -43,7 +43,7 @@ else()
 endif()
 
 # Compiler-Features setzen
-target_compile_features(pfadfinder PUBLIC cxx_std_20)
+target_compile_features(pfadfinder PUBLIC cxx_std_23)
 
 # Microsoft GSL (header-only): wird nur in privaten Implementierungsdateien
 # verwendet (z.B. gsl::at im Backend), die öffentliche Schnittstelle bleibt
@@ -114,7 +114,7 @@ find_package(Doxygen 1.17 QUIET)
 # Create a small C++ program to filter comments from source files
 # (unabhaengig von doxygen, damit clang-tidy es pruefen kann)
 add_executable(filter_comments EXCLUDE_FROM_ALL docs/filter_comments.cpp)
-target_compile_features(filter_comments PRIVATE cxx_std_20)
+target_compile_features(filter_comments PRIVATE cxx_std_23)
 
 if(DOXYGEN_FOUND)
 

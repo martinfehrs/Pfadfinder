@@ -125,7 +125,7 @@ Zugriff auf folgende Betriebssystemabhängigen Pfade und deren Unterpfade.
 
 ## Voraussetzungen
 
-- C++20
+- C++23
 - CMake 3.28 oder höher
 - Ninja (im PATH)
 - Compiler mit C++-Modul-Unterstützung (GCC 15, Clang 19, MSVC 19.40+)
@@ -175,7 +175,9 @@ cmake --build --preset=conan-debug
 ### Ohne Anpassungen
 
 ```cpp
-import std;
+#include <cstdio>
+#include <print>
+
 import pfadfinder;
 
 int main() try
@@ -200,7 +202,9 @@ catch(const pfadfinder::error& e)
 ### Mit benutzerdefiniertem Anwendungsnamen
 
 ```cpp
-import std;
+#include <cstdio>
+#include <print>
+
 import pfadfinder;
 
 int main() try
@@ -225,7 +229,13 @@ catch(const pfadfinder::error& e)
 ### Mit angepasster Systemumgebung
 
 ```cpp
-import std;
+#include <cstdio>
+#include <filesystem>
+#include <format>
+#include <optional>
+#include <print>
+#include <string>
+
 import pfadfinder;
 
 namespace fs = std::filesystem;
