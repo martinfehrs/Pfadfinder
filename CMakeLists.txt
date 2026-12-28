@@ -109,18 +109,18 @@ endif()
 # DOKUMENTATIONSGENERIERUNG
 # ============================================================================
 
-# Doxygen documentation target (separates Target, nicht Teil des Haupt-Builds)
-# Optional: nur wenn doxygen verfuegbar ist (z.B. nicht im clang-tidy-Job)
+# Doxygen-Dokumentationsziel (separates Ziel, nicht standardmäßig erstellt)
+# Nur wenn Doxygen verfügbar ist (z. B. nicht im clang-tidy-Job)
 find_package(Doxygen 1.17 QUIET)
 
-# Create a small C++ program to filter comments from source files
-# (unabhaengig von doxygen, damit clang-tidy es pruefen kann)
+# Kleines C++-Programm zum Entfernen von Kommentaren aus Quelldateien erstellen
+# (unabhängig von Doxygen, damit clang-tidy es prüfen kann)
 add_executable(filter_comments EXCLUDE_FROM_ALL docs/filter_comments.cpp)
 target_compile_features(filter_comments PRIVATE cxx_std_23)
 
 if(DOXYGEN_FOUND)
 
-# Fetch doxygen-awesome-css theme
+# Theme doxygen-awesome-css abrufen
 include(FetchContent)
 FetchContent_Declare(
     doxygen-awesome-css
@@ -129,18 +129,18 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(doxygen-awesome-css)
 FetchContent_GetProperties(doxygen-awesome-css SOURCE_DIR AWESOME_CSS_DIR)
 
-# Set output directories for German and English documentation
+# Ausgabeverzeichnisse für deutsche und englische Dokumentation setzen
 set(DOXYGEN_OUTPUT_DIR_DE ${CMAKE_CURRENT_BINARY_DIR}/docs/doxygen/de)
 set(DOXYGEN_OUTPUT_DIR_EN ${CMAKE_CURRENT_BINARY_DIR}/docs/doxygen/en)
 
-# Configure German Doxyfile template with awesome CSS path
+# Deutsche Doxyfile-Vorlage mit Pfad zu awesome-css konfigurieren
 set(DOXYGEN_OUTPUT_DIR ${DOXYGEN_OUTPUT_DIR_DE})
 configure_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile_de.in
     ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile_de
 )
 
-# Filter README.md for English documentation (remove lines before # Pfadfinder)
+# README.md für die englische Dokumentation filtern (Zeilen vor # Pfadfinder entfernen)
 file(READ ${CMAKE_CURRENT_SOURCE_DIR}/README.md README_CONTENT)
 string(FIND "${README_CONTENT}" "# Pfadfinder" TITLE_POS)
 if(NOT TITLE_POS EQUAL -1)
@@ -150,53 +150,53 @@ else()
 endif()
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/README_doxygen.md "${README_DOXYGEN}")
 
-# Configure English Doxyfile template with awesome CSS path
+# Englische Doxyfile-Vorlage mit Pfad zu awesome-css konfigurieren
 set(DOXYGEN_OUTPUT_DIR ${DOXYGEN_OUTPUT_DIR_EN})
 
-# Create filtered source directory for English documentation
+# Gefiltertes Quellverzeichnis für die englische Dokumentation erstellen
 set(FILTERED_SRC_EN_DIR ${CMAKE_CURRENT_BINARY_DIR}/src_filtered_en)
 
-# Custom target to filter German comments from source files
+# Eigenes Ziel zum Entfernen von Kommentaren aus Quelldateien
 add_custom_target(filter_sources
     COMMAND ${CMAKE_COMMAND} -E remove -f ${FILTERED_SRC_EN_DIR}/*
     COMMAND filter_comments ${CMAKE_CURRENT_SOURCE_DIR}/src ${FILTERED_SRC_EN_DIR}
-    COMMENT "Creating filtered source files for English doxygen"
+    COMMENT "Gefilterte Quelldateien für die englische Doxygen-Dokumentation erstellen"
     DEPENDS filter_comments
     VERBATIM
 )
 
-# Set output directory for English doxygen
+# Ausgabeverzeichnis für englische Doxygen-Dokumentation setzen
 set(DOXYGEN_OUTPUT_DIR ${DOXYGEN_OUTPUT_DIR_EN})
 configure_file(
     ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile_en.in
     ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile_en
 )
 
-# Add custom target for German documentation
+# Eigenes Ziel für die deutsche Dokumentation hinzufügen
 add_custom_target(docs-de
-    # Create output directory first
+    # Zuerst das Ausgabeverzeichnis erstellen
     COMMAND ${CMAKE_COMMAND} -E make_directory ${DOXYGEN_OUTPUT_DIR_DE}
     COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile_de
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    COMMENT "Generating German API documentation with Doxygen"
+    COMMENT "Deutsche API-Dokumentation mit Doxygen erzeugen"
     VERBATIM
 )
 
-# Add custom target for English documentation
+# Eigenes Ziel für die englische Dokumentation hinzufügen
 add_custom_target(docs-en
-    # Create output directory first
+    # Zuerst das Ausgabeverzeichnis erstellen
     COMMAND ${CMAKE_COMMAND} -E make_directory ${DOXYGEN_OUTPUT_DIR_EN}
     COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile_en
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    COMMENT "Generating English API documentation with Doxygen"
+    COMMENT "Englische API-Dokumentation mit Doxygen erzeugen"
     DEPENDS filter_sources
     VERBATIM
 )
 
-# Add combined target for both languages
+# Kombiniertes Ziel für beide Sprachen hinzufügen
 add_custom_target(docs
     DEPENDS docs-de docs-en
-    COMMENT "Generating API documentation in both German and English"
+    COMMENT "API-Dokumentation auf Deutsch und Englisch erzeugen"
 )
 
 endif()
