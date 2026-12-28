@@ -11,6 +11,7 @@
 #include <iostream>
 #include <span>
 #include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 
@@ -89,7 +90,8 @@ void filter_file(const fs::path& input_path, const fs::path& output_path)
 
 int main(int argc, char* argv[])
 {
-    const std::span<char*> args{argv, static_cast<std::size_t>(argc)};
+    const std::span<char*> arg_view{argv, static_cast<std::size_t>(argc)};
+    const std::vector<std::string> args{arg_view.begin(), arg_view.end()};
 
     if (args.size() != 3)
     {
@@ -97,8 +99,8 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    fs::path input_dir = args[1];
-    fs::path output_dir = args[2];
+    fs::path input_dir = args.at(1);
+    fs::path output_dir = args.at(2);
     
     if (!fs::exists(input_dir) || !fs::is_directory(input_dir))
     {
