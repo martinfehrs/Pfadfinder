@@ -5,6 +5,7 @@
  */
 
 // Standardbibliotheks-Header
+#include <algorithm>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -32,13 +33,17 @@ namespace test_backend
 
     [[nodiscard]] pfadfinder::default_system_environment::string_pointer make_test_c_string(std::string_view str)
     {
-        auto result = pfadfinder::default_system_environment::allocate_path(str.size() + 1);
+        std::basic_string<char_type> converted;
+        converted.reserve(str.size() + 1);
+        for (const char ch : str)
+            converted.push_back(static_cast<char_type>(ch));
+        converted.push_back(char_type{});
 
-        // Zeichen einzeln konvertieren: char_type ist unter Windows wchar_t,
-        // ein byteweises memcpy würde die schmalen char in wchar_t-Elemente packen
-        for (std::size_t i = 0; i < str.size(); ++i)
-            result[i] = static_cast<char_type>(str[i]);
-        result[str.size()] = char_type{};
+        auto result = pfadfinder::default_system_environment::allocate_path(converted.size());
+        if (!result)
+            return nullptr;
+
+        std::copy(converted.cbegin(), converted.cend(), result.get());
         return result;
     }
 
@@ -612,7 +617,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         
         auto result = env.config_files("test_config.json");
         REQUIRE(result.size() == 1);
-        REQUIRE(result[0] == config_file);
+        REQUIRE(result.at(0) == config_file);
     }
 
     SECTION("config_files gibt geteilte Konfigurationsdatei zurück wenn nur diese existiert")
@@ -628,7 +633,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         
         auto result = env.config_files("test_config.json");
         REQUIRE(result.size() == 1);
-        REQUIRE(result[0] == shared_config_file);
+        REQUIRE(result.at(0) == shared_config_file);
     }
 
     SECTION("config_files gibt beide Konfigurationsdateien zurück wenn beide existieren")
@@ -651,9 +656,9 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         auto result = env.config_files("test_config.json");
         REQUIRE(result.size() == 2);
         // Benutzer-Konfigurationsdatei sollte zuerst sein
-        REQUIRE(result[0] == user_config_file);
+        REQUIRE(result.at(0) == user_config_file);
         // Geteilte Konfigurationsdatei sollte zweitens sein
-        REQUIRE(result[1] == shared_config_file);
+        REQUIRE(result.at(1) == shared_config_file);
     }
 
     // Test cache_dir
@@ -1279,10 +1284,10 @@ TEST_CASE("pfadfinder::config_list: Verhalten der stapelbasierten Konfigurations
         auto result = env.config_files("test_config.json");
         REQUIRE(result.size() == 2);
         REQUIRE_FALSE(result.empty());
-        REQUIRE(result[0] == user_config_dir / "test_config.json");
-        REQUIRE(result[1] == shared_config_dir / "test_config.json");
-        REQUIRE(result.at(0) == result[0]);
-        REQUIRE(result.at(1) == result[1]);
+        REQUIRE(result.at(0) == user_config_dir / "test_config.json");
+        REQUIRE(result.at(1) == shared_config_dir / "test_config.json");
+        REQUIRE(result.at(0) == result[0]); // NOLINT(cppcoreguidelines-pro-bounds-*)
+        REQUIRE(result.at(1) == result[1]); // NOLINT(cppcoreguidelines-pro-bounds-*)
         REQUIRE_THROWS_AS(result.at(2), std::out_of_range);
 
         std::size_t iterated = 0;

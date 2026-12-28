@@ -63,14 +63,14 @@ namespace pfadfinder
         /** @brief Zugriff auf den Pfad an der Stelle index (ohne Bereichsprüfung). */
         [[nodiscard]] const_reference operator[](size_type index) const
         {
-            return elements[index];
+            return elements[index]; // NOLINT(cppcoreguidelines-pro-bounds-*)
         }
 
         [[nodiscard]] const_reference at(size_type index) const
         {
             if (index >= count)
                 throw std::out_of_range{ "config_list index out of range" };
-            return elements[index];
+            return elements.at(index);
         }
 
         /** @brief Gibt einen konstanten Iterator auf das erste Element zurück. */
@@ -105,24 +105,26 @@ namespace pfadfinder
          * @brief Hängt einen Pfad an das Ende der Liste an.
          * @note Privat: nur application_environment darf diese Methode aufrufen.
          *        Ein Aufruf bei voller Liste ist ein interner Programmierfehler
-         *        und wird per assert abgefangen (keine Ausnahme).
+         *        und wird durch assert und den geprüften Zugriff abgefangen.
          */
         void push_back(const fs::path& path)
         {
             assert(count < capacity());
-            elements[count++] = path;
+            elements.at(count) = path;
+            ++count;
         }
 
         /**
          * @brief Hängt einen Pfad per Move an das Ende der Liste an.
          * @note Privat: nur application_environment darf diese Methode aufrufen.
          *        Ein Aufruf bei voller Liste ist ein interner Programmierfehler
-         *        und wird per assert abgefangen (keine Ausnahme).
+         *        und wird durch assert und den geprüften Zugriff abgefangen.
          */
         void push_back(fs::path&& path)
         {
             assert(count < capacity());
-            elements[count++] = std::move(path);
+            elements.at(count) = std::move(path);
+            ++count;
         }
 
         std::array<fs::path, 2> elements;
