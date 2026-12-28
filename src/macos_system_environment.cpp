@@ -22,6 +22,14 @@ import :unix;
 
 namespace fs = std::filesystem;
 
+namespace
+{
+    void free_path(char* p) noexcept
+    {
+        std::free(p); // NOLINT(cppcoreguidelines-no-malloc)
+    }
+}
+
 namespace pfadfinder
 {
     [[nodiscard]] bool is_macos_bundle(std::basic_string_view<default_system_environment::char_type> exe_dir) noexcept
@@ -77,7 +85,7 @@ namespace pfadfinder
         if (!resolved)
             return nullptr;
 
-        return { resolved, &default_system_environment::free_path };
+        return { resolved, &free_path };
     }
 
     default_system_environment::string_pointer default_system_environment::executable_path() const noexcept

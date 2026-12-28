@@ -6,7 +6,7 @@
 
 module;
 
-#include <cstdlib>
+#include <cstddef>
 #include <filesystem>
 #include <new>
 #include <memory>
@@ -29,12 +29,12 @@ namespace pfadfinder
      *
      * Die Methoden liefern den Pfad als string_pointer (dynamisch alloziierte,
      * nullterminierte C-Zeichenkette beliebiger Länge) zurück. Bei Misserfolg wird nullptr zurückgegeben.
-     * Der Deleter ist ein Funktionszeiger: delete_path für new[]-Puffer, free_path für malloc-Puffer
-     * (z. B. realpath). So kann ein Backend libc-alloziierte Puffer ohne Kopie durchreichen.
+     * Der Deleter ist ein Funktionszeiger: delete_path für new[]-Puffer und eine
+     * backend-spezifische Freigabefunktion für libc-Puffer (z. B. realpath). So kann ein
+     * Backend libc-alloziierte Puffer ohne Kopie durchreichen.
      * Die Umwandlung in fs::path erfolgt erst auf höherer Ebene (application_environment).
      *
-     * @note Alle Methoden sind ausnahmefrei (noexcept). Allokationen erfolgen ausschließlich
-     *       über new(std::nothrow); bei Speichererschöpfung wird nullptr zurückgegeben.
+     * @note Alle Methoden sind ausnahmefrei (noexcept). Bei Speichererschöpfung wird nullptr zurückgegeben.
      */
     export class default_system_environment
     {
@@ -48,26 +48,14 @@ namespace pfadfinder
          * @brief Deleter für mit new[] alloziierte Puffer.
          * @param p Der freizugebende Puffer.
          */
-        static void delete_path(char_type* p) noexcept
-        {
-            delete[] p;
-        }
-
-        /**
-         * @brief Deleter für mit malloc/realloc alloziierte Puffer (z. B. realpath).
-         * @param p Der freizugebende Puffer.
-         */
-        static void free_path(char_type* p) noexcept
-        {
-            std::free(p); // NOLINT(cppcoreguidelines-no-malloc)
-        }
+        static void delete_path(char_type* p) noexcept;
 
         /**
          * @brief Deleter für die Pfad-C-Zeichenketten: kapselt einen Funktionszeiger auf die Freigabefunktion.
          *
          * Als eigener Typ (kein nackter Funktionszeiger) ausgeführt, damit std::unique_ptr
          * default-konstruierbar bleibt und nullptr-Rückgaben möglich sind.
-         * Standard-Deleter ist delete_path (new[]); für malloc-Puffer wird free_path übergeben.
+         * Standard-Deleter ist delete_path (new[]); für libc-Puffer wird eine passende Freigabefunktion übergeben.
          */
         struct path_deleter
         {
