@@ -160,7 +160,7 @@ set(FILTERED_SRC_EN_DIR ${CMAKE_CURRENT_BINARY_DIR}/src_filtered_en)
 add_custom_target(filter_sources
     COMMAND ${CMAKE_COMMAND} -E remove -f ${FILTERED_SRC_EN_DIR}/*
     COMMAND filter_comments ${CMAKE_CURRENT_SOURCE_DIR}/src ${FILTERED_SRC_EN_DIR}
-    COMMENT "Gefilterte Quelldateien für die englische Doxygen-Dokumentation erstellen"
+    COMMENT "Creating filtered source files for English doxygen"
     DEPENDS filter_comments
     VERBATIM
 )
@@ -178,7 +178,7 @@ add_custom_target(docs-de
     COMMAND ${CMAKE_COMMAND} -E make_directory ${DOXYGEN_OUTPUT_DIR_DE}
     COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile_de
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    COMMENT "Deutsche API-Dokumentation mit Doxygen erzeugen"
+    COMMENT "Generating German API documentation with Doxygen"
     VERBATIM
 )
 
@@ -188,7 +188,7 @@ add_custom_target(docs-en
     COMMAND ${CMAKE_COMMAND} -E make_directory ${DOXYGEN_OUTPUT_DIR_EN}
     COMMAND ${DOXYGEN_EXECUTABLE} ${CMAKE_CURRENT_BINARY_DIR}/Doxyfile_en
     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
-    COMMENT "Englische API-Dokumentation mit Doxygen erzeugen"
+    COMMENT "Generating English API documentation with Doxygen"
     DEPENDS filter_sources
     VERBATIM
 )
@@ -196,7 +196,7 @@ add_custom_target(docs-en
 # Kombiniertes Ziel für beide Sprachen hinzufügen
 add_custom_target(docs
     DEPENDS docs-de docs-en
-    COMMENT "API-Dokumentation auf Deutsch und Englisch erzeugen"
+    COMMENT "Generating API documentation in both German and English"
 )
 
 endif()
