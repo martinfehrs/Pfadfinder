@@ -11,6 +11,7 @@ module;
 #include <cstddef>
 #include <filesystem>
 #include <iterator>
+#include <stdexcept>
 #include <utility>
 
 export module pfadfinder:config_list;
@@ -62,6 +63,13 @@ namespace pfadfinder
         /** @brief Zugriff auf den Pfad an der Stelle index (ohne Bereichsprüfung). */
         [[nodiscard]] const_reference operator[](size_type index) const
         {
+            return elements[index];
+        }
+
+        [[nodiscard]] const_reference at(size_type index) const
+        {
+            if (index >= count)
+                throw std::out_of_range{ "config_list index out of range" };
             return elements[index];
         }
 
