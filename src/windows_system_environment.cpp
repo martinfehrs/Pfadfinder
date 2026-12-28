@@ -11,14 +11,20 @@ module;
 #include <windows.h>
 
 #include <cwchar>
+#include <limits>
 #include <memory>
+#include <span>
 #include <string_view>
+
+#include <gsl/util>
 
 module pfadfinder;
 
 namespace
 {
     using pfadfinder::default_system_environment;
+
+    constexpr std::size_t max_path_length = static_cast<std::size_t>((std::numeric_limits<gsl::index>::max)() - 1);
 
     [[nodiscard]] default_system_environment::string_pointer get_environment_variable_wide(const wchar_t* name) noexcept
     {
@@ -43,25 +49,44 @@ namespace
         const bool need_sep = !base.empty() && base.back() != L'\\' && base.back() != L'/'
                            && !leaf.empty() && leaf.front() != L'\\' && leaf.front() != L'/';
 
-        auto result = default_system_environment::allocate_path(base.size() + (need_sep ? 1 : 0) + leaf.size() + 1);
+        std::size_t total = base.size();
+        if (total > max_path_length)
+            return nullptr;
+        if (need_sep)
+        {
+            if (total == max_path_length)
+                return nullptr;
+            ++total;
+        }
+        if (leaf.size() > max_path_length - total)
+            return nullptr;
+        total += leaf.size();
+
+        auto result = default_system_environment::allocate_path(total + 1);
 
         if (!result)
             return nullptr;
 
-        std::size_t offset = 0;
-        if (base.size() > 0)
+        std::span<wchar_t> view{ result.get(), total + 1 };
+        gsl::index offset = 0;
+        const auto base_size = gsl::narrow_cast<gsl::index>(base.size());
+        if (base_size > 0)
         {
-            std::wmemcpy(&result[offset], base.data(), base.size());
-            offset += base.size();
+            std::wmemcpy(&gsl::at(view, offset), base.data(), base.size());
+            offset += base_size;
         }
         if (need_sep)
-            result[offset++] = L'\\';
-        if (leaf.size() > 0)
         {
-            std::wmemcpy(&result[offset], leaf.data(), leaf.size());
-            offset += leaf.size();
+            gsl::at(view, offset) = L'\\';
+            ++offset;
         }
-        result[offset] = L'\0';
+        const auto leaf_size = gsl::narrow_cast<gsl::index>(leaf.size());
+        if (leaf_size > 0)
+        {
+            std::wmemcpy(&gsl::at(view, offset), leaf.data(), leaf.size());
+            offset += leaf_size;
+        }
+        gsl::at(view, offset) = L'\0';
         return result;
     }
 
@@ -74,7 +99,8 @@ namespace
             if (!empty)
                 return nullptr;
 
-            empty[0] = L'\0';
+            std::span<wchar_t> view{ empty.get(), 1 };
+            gsl::at(view, 0) = L'\0';
             return empty;
         }
 
@@ -83,7 +109,11 @@ namespace
         if (wide_len <= 0)
             return nullptr;
 
-        auto buffer = default_system_environment::allocate_path(static_cast<std::size_t>(wide_len) + 1);
+        const auto wide_size = static_cast<std::size_t>(wide_len);
+        if (wide_size > max_path_length)
+            return nullptr;
+
+        auto buffer = default_system_environment::allocate_path(wide_size + 1);
 
         if (!buffer)
             return nullptr;
@@ -91,7 +121,8 @@ namespace
         if (MultiByteToWideChar(CP_ACP, 0, str.data(), static_cast<int>(str.size()), buffer.get(), wide_len) != wide_len)
             return nullptr;
 
-        buffer[wide_len] = L'\0';
+        std::span<wchar_t> view{ buffer.get(), wide_size + 1 };
+        gsl::at(view, gsl::narrow_cast<gsl::index>(wide_size)) = L'\0';
         return buffer;
     }
 
@@ -131,7 +162,8 @@ namespace pfadfinder
 
             if (len < buffer_size)
             {
-                buffer[len] = L'\0';
+                std::span<wchar_t> view{ buffer.get(), buffer_size };
+                gsl::at(view, gsl::narrow_cast<gsl::index>(len)) = L'\0';
                 return buffer;
             }
 
@@ -144,14 +176,18 @@ namespace pfadfinder
 
     default_system_environment::string_pointer default_system_environment::static_data_dir(std::basic_string_view<default_system_environment::char_type> exe_dir, [[maybe_unused]] std::string_view app_name) const noexcept
     {
+        if (exe_dir.size() > max_path_length)
+            return nullptr;
+
         auto result = default_system_environment::allocate_path(exe_dir.size() + 1);
 
         if (!result)
             return nullptr;
 
+        std::span<wchar_t> view{ result.get(), exe_dir.size() + 1 };
         if (exe_dir.size() > 0)
-            std::wmemcpy(result.get(), exe_dir.data(), exe_dir.size());
-        result[exe_dir.size()] = L'\0';
+            std::wmemcpy(&gsl::at(view, 0), exe_dir.data(), exe_dir.size());
+        gsl::at(view, gsl::narrow_cast<gsl::index>(exe_dir.size())) = L'\0';
         return result;
     }
 

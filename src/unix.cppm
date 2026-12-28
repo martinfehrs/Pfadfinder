@@ -15,8 +15,11 @@ module;
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
+#include <limits>
+#include <span>
 #include <string_view>
 
+#include <gsl/util>
 #include <sys/stat.h>
 
 module pfadfinder:unix;
@@ -26,25 +29,33 @@ import :system_environment;
 
 namespace pfadfinder
 {
+    constexpr std::size_t max_path_length = static_cast<std::size_t>((std::numeric_limits<gsl::index>::max)() - 1);
+
     [[nodiscard]] default_system_environment::string_pointer concat_c_strings(std::initializer_list<std::string_view> parts) noexcept
     {
         std::size_t total = 0;
         for (const auto part : parts)
+        {
+            if (part.size() > max_path_length - total)
+                return nullptr;
             total += part.size();
+        }
 
         auto result = default_system_environment::allocate_path(total + 1);
 
         if (!result)
             return nullptr;
 
-        std::size_t offset = 0;
+        std::span<default_system_environment::char_type> view{ result.get(), total + 1 };
+        gsl::index offset = 0;
         for (const auto part : parts)
         {
-            if (part.size() > 0)
-                std::memcpy(&result[offset], part.data(), part.size());
-            offset += part.size();
+            const auto part_size = gsl::narrow_cast<gsl::index>(part.size());
+            if (part_size > 0)
+                std::memcpy(&gsl::at(view, offset), part.data(), part.size());
+            offset += part_size;
         }
-        result[offset] = '\0';
+        gsl::at(view, offset) = '\0';
         return result;
     }
 
