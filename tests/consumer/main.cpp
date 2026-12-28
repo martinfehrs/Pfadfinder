@@ -1,10 +1,10 @@
 /**
  * @file main.cpp
- * @brief Consumer-Testprogramm für den Installationstest
+ * @brief Testprogramm für die Installationsprüfung
  *
  * Dieses Programm wird nach der Installation der Bibliothek gebaut und ausgeführt,
  * um zu prüfen, ob find_package(pfadfinder) funktioniert und die Bibliothek
- * korrekt gelinkt und verwendet werden kann.
+ * korrekt eingebunden und verwendet werden kann.
  */
 
 #include <filesystem>

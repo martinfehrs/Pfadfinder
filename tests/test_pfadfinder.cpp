@@ -1,10 +1,10 @@
 /**
  * @file test_pfadfinder.cpp
- * @brief Unit-Tests für die application_environment-Klasse mit Mock-Backend
+ * @brief Komponententests für die application_environment-Klasse mit Testattrappe
  * @author Martin Fehrs
  */
 
-// Standardbibliotheks-Header
+// Kopfdateien der Standardbibliothek
 #include <algorithm>
 #include <filesystem>
 #include <memory>
@@ -14,18 +14,18 @@
 #include <stdexcept>
 #include <fstream>
 
-// CATCH2 Header (single-include version)
+// Catch2 als einzelne Kopfdatei
 #define CATCH_CONFIG_MAIN
 #include <catch2/catch_all.hpp>
 
-// Import des zu testenden Moduls
+// Einbindung des zu prüfenden Moduls
 import pfadfinder;
 
 namespace fs = std::filesystem;
 
-// Mock-Backend für Unit-Tests
-// Dieses Backend leitet alle Pfade in ein temporäres Verzeichnis um,
-// damit wir die Verzeichnisfunktionen ohne Admin-Rechte testen können.
+// Testattrappe für Komponententests
+// Diese Testattrappe leitet alle Pfade in ein temporäres Verzeichnis um,
+// damit wir die Verzeichnisfunktionen ohne Administratorrechte testen können.
 
 namespace test_backend
 {
@@ -114,7 +114,7 @@ namespace test_backend
         }
     };
 
-    // Mock-Backend, das für executable_path und home_dir nullptr zurückgibt
+    // Testattrappe, die für executable_path und home_dir nullptr zurückgibt
     struct failing_test_system_environment : pfadfinder::default_system_environment
     {
         [[nodiscard]] pfadfinder::default_system_environment::string_pointer executable_path() const noexcept override
@@ -129,13 +129,13 @@ namespace test_backend
     };
 }
 
-// Unit-Tests für die application_environment-Klasse mit Mock-Backend
+// Komponententests für die application_environment-Klasse mit Testattrappe
 TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
 {
     using test_env_type = pfadfinder::application_environment<test_backend::test_system_environment>;
     const std::string test_app_name = "test_app";
     
-    // Erstelle ein Mock-Backend und eine Environment-Instanz
+    // Erstelle eine Testattrappe und eine Umgebungsinstanz
     test_backend::test_system_environment backend;
     test_env_type env(test_app_name, backend);
 
@@ -541,7 +541,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         auto config_dir = env.create_user_config_dir();
         auto config_file = config_dir / "test_config.json";
         
-        // Datei im Benutzer-Konfigurationsverzeichnis erstellen
+        // Datei im Benutzerkonfigurationsverzeichnis erstellen
         std::ofstream test_file(config_file);
         test_file << "{}" << std::endl;
         test_file.close();
@@ -594,7 +594,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         
         auto result = env.find_config_file("test_config.json");
         REQUIRE(result.has_value());
-        // Sollte die Benutzer-Konfigurationsdatei zurückgeben
+        // Sollte die Benutzerkonfigurationsdatei zurückgeben
         REQUIRE(result.value() == user_config_file);
     }
 
@@ -610,7 +610,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         auto config_dir = env.create_user_config_dir();
         auto config_file = config_dir / "test_config.json";
         
-        // Datei im Benutzer-Konfigurationsverzeichnis erstellen
+        // Datei im Benutzerkonfigurationsverzeichnis erstellen
         std::ofstream test_file(config_file);
         test_file << "{}" << std::endl;
         test_file.close();
@@ -655,7 +655,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         
         auto result = env.config_files("test_config.json");
         REQUIRE(result.size() == 2);
-        // Benutzer-Konfigurationsdatei sollte zuerst sein
+        // Benutzerkonfigurationsdatei sollte zuerst sein
         REQUIRE(result.at(0) == user_config_file);
         // Geteilte Konfigurationsdatei sollte zweitens sein
         REQUIRE(result.at(1) == shared_config_file);
@@ -1008,7 +1008,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         REQUIRE(fs::is_directory(config_dir));
     }
 
-    // Test Caching-Verhalten
+    // Prüfung des Zwischenspeicherverhaltens
     SECTION("executable_path gibt konsistente Werte zurück")
     {
         auto path1 = env.executable_path();
@@ -1089,7 +1089,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
         REQUIRE(dir1 == dir2);
     }
 
-    // Caching-Tests für find_*-Methoden
+    // Prüfungen der Zwischenspeicherung für find_*-Methoden
     SECTION("find_executable_path gibt konsistente Werte zurück")
     {
         auto result1 = env.find_executable_path();
@@ -1213,7 +1213,7 @@ TEST_CASE("pfadfinder::application_environment: Unit-Tests mit Mock-Backend")
     }
 }
 
-// Negativtests mit fehlschlagendem Backend (executable_path und home_dir geben std::nullopt zurück)
+// Negativtests mit fehlschlagender Plattformschicht (executable_path und home_dir geben std::nullopt zurück)
 TEST_CASE("pfadfinder::application_environment: Negativtests mit fehlschlagendem Backend")
 {
     using failing_env_type = pfadfinder::application_environment<test_backend::failing_test_system_environment>;

@@ -1,6 +1,6 @@
 /**
  * @file windows_environment_tests.cpp
- * @brief Integrationstests für windows_system_environment
+ * @brief Integrationsprüfungen für windows_system_environment
  * @author Martin Fehrs
  */
 

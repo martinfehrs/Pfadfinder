@@ -1,6 +1,6 @@
 /**
  * @file macos_environment_tests.cpp
- * @brief Integrationstests für macos_system_environment
+ * @brief Integrationsprüfungen für macos_system_environment
  * @author Martin Fehrs
  */
 
@@ -32,24 +32,24 @@ TEST_CASE("macos_system_environment::executable_path returns correct path")
 TEST_CASE("macos_system_environment::static_data_dir returns correct path for CLI")
 {
     pfadfinder::default_system_environment backend;
-    // CLI-App: exe_dir ist nicht in einem Bundle
+    // Kommandozeilenprogramm: exe_dir ist nicht in einem Anwendungspaket
     auto exe_dir = fs::path("/usr/local/bin");
     auto app_name = std::string("test_app");
 
     auto static_dir = backend.static_data_dir(exe_dir.native(), app_name);
-    // Für CLI-Apps: parent_path()/share/app_name
+    // Für Kommandozeilenprogramme: parent_path()/share/app_name
     REQUIRE(fs::path{ static_dir.get() } == fs::path("/usr/local/share/test_app"));
 }
 
 TEST_CASE("macos_system_environment::static_data_dir returns correct path for bundle")
 {
     pfadfinder::default_system_environment backend;
-    // Bundle-App: exe_dir enthält Contents/MacOS
+    // Anwendungspaket: exe_dir enthält Contents/MacOS
     auto exe_dir = fs::path("/Applications/TestApp.app/Contents/MacOS");
     auto app_name = std::string("test_app");
 
     auto static_dir = backend.static_data_dir(exe_dir.native(), app_name);
-    // Für Bundles: Contents/MacOS/../Resources/app_name
+    // Für Anwendungspakete: Contents/MacOS/../Resources/app_name
     REQUIRE(fs::path{ static_dir.get() } == fs::path("/Applications/TestApp.app/Contents/Resources/test_app"));
 }
 
@@ -64,7 +64,7 @@ TEST_CASE("macos_system_environment::data_dir returns correct path for CLI")
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
 
-    // Für CLI-Apps: ~/.local/share/app_name
+    // Für Kommandozeilenprogramme: ~/.local/share/app_name
     auto expected = fs::path(home) / ".local" / "share" / "test_app";
     REQUIRE(data_dir != nullptr);
     REQUIRE(fs::path{ data_dir.get() } == expected);
@@ -81,7 +81,7 @@ TEST_CASE("macos_system_environment::data_dir returns correct path for bundle")
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
 
-    // Für Bundles: ~/Library/Application Support/app_name
+    // Für Anwendungspakete: ~/Library/Application Support/app_name
     auto expected = fs::path(home) / "Library" / "Application Support" / "test_app";
     REQUIRE(data_dir != nullptr);
     REQUIRE(fs::path{ data_dir.get() } == expected);
@@ -98,7 +98,7 @@ TEST_CASE("macos_system_environment::user_config_dir returns correct path for CL
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
 
-    // Für CLI-Apps: ~/.config/app_name
+    // Für Kommandozeilenprogramme: ~/.config/app_name
     auto expected = fs::path(home) / ".config" / "test_app";
     REQUIRE(config_dir != nullptr);
     REQUIRE(fs::path{ config_dir.get() } == expected);
@@ -115,7 +115,7 @@ TEST_CASE("macos_system_environment::user_config_dir returns correct path for bu
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
 
-    // Für Bundles: ~/Library/Preferences/app_name
+    // Für Anwendungspakete: ~/Library/Preferences/app_name
     auto expected = fs::path(home) / "Library" / "Preferences" / "test_app";
     REQUIRE(config_dir != nullptr);
     REQUIRE(fs::path{ config_dir.get() } == expected);
@@ -132,7 +132,7 @@ TEST_CASE("macos_system_environment::cache_dir returns correct path for CLI")
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
 
-    // Für CLI-Apps: ~/.cache/app_name
+    // Für Kommandozeilenprogramme: ~/.cache/app_name
     auto expected = fs::path(home) / ".cache" / "test_app";
     REQUIRE(cache_dir != nullptr);
     REQUIRE(fs::path{ cache_dir.get() } == expected);
@@ -149,7 +149,7 @@ TEST_CASE("macos_system_environment::cache_dir returns correct path for bundle")
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
 
-    // Für Bundles: ~/Library/Caches/app_name
+    // Für Anwendungspakete: ~/Library/Caches/app_name
     auto expected = fs::path(home) / "Library" / "Caches" / "test_app";
     REQUIRE(cache_dir != nullptr);
     REQUIRE(fs::path{ cache_dir.get() } == expected);
@@ -166,7 +166,7 @@ TEST_CASE("macos_system_environment::log_dir returns correct path for CLI")
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
 
-    // Für CLI-Apps: ~/.local/state/app_name/log
+    // Für Kommandozeilenprogramme: ~/.local/state/app_name/log
     auto expected = fs::path(home) / ".local" / "state" / "test_app" / "log";
     REQUIRE(log_dir != nullptr);
     REQUIRE(fs::path{ log_dir.get() } == expected);
@@ -183,7 +183,7 @@ TEST_CASE("macos_system_environment::log_dir returns correct path for bundle")
     const char* home = std::getenv("HOME");
     REQUIRE(home != nullptr);
 
-    // Für Bundles: ~/Library/Logs/app_name
+    // Für Anwendungspakete: ~/Library/Logs/app_name
     auto expected = fs::path(home) / "Library" / "Logs" / "test_app";
     REQUIRE(log_dir != nullptr);
     REQUIRE(fs::path{ log_dir.get() } == expected);
