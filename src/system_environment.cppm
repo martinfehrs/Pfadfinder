@@ -29,9 +29,9 @@ namespace pfadfinder
      *
      * Die Methoden liefern den Pfad als string_pointer (dynamisch alloziierte,
      * nullterminierte C-Zeichenkette beliebiger Länge) zurück. Bei Misserfolg wird nullptr zurückgegeben.
-     * Der Deleter ist ein Funktionszeiger: delete_path für new[]-Puffer und eine
-     * backend-spezifische Freigabefunktion für libc-Puffer (z. B. realpath). So kann ein
-     * Backend libc-alloziierte Puffer ohne Kopie durchreichen.
+     * Die Freigabefunktion ist ein Funktionszeiger: delete_path für new[]-Puffer und eine
+     * plattformspezifische Freigabefunktion für libc-Puffer (z. B. realpath). So kann eine
+     * Plattformschicht libc-alloziierte Puffer ohne Kopie durchreichen.
      * Die Umwandlung in fs::path erfolgt erst auf höherer Ebene (application_environment).
      *
      * @note Alle Methoden sind ausnahmefrei (noexcept). Bei Speichererschöpfung wird nullptr zurückgegeben.
@@ -45,17 +45,18 @@ namespace pfadfinder
         using char_type = fs::path::value_type;
 
         /**
-         * @brief Deleter für mit new[] alloziierte Puffer.
+         * @brief Freigabefunktion für mit new[] alloziierte Puffer.
          * @param p Der freizugebende Puffer.
          */
         static void delete_path(char_type* p) noexcept;
 
         /**
-         * @brief Deleter für die Pfad-C-Zeichenketten: kapselt einen Funktionszeiger auf die Freigabefunktion.
+         * @brief Kapselt einen Funktionszeiger zur Freigabe von Pfad-C-Zeichenketten.
          *
          * Als eigener Typ (kein nackter Funktionszeiger) ausgeführt, damit std::unique_ptr
-         * default-konstruierbar bleibt und nullptr-Rückgaben möglich sind.
-         * Standard-Deleter ist delete_path (new[]); für libc-Puffer wird eine passende Freigabefunktion übergeben.
+         * standardkonstruierbar bleibt und nullptr-Rückgaben möglich sind.
+         * Die Standard-Freigabefunktion ist delete_path (new[]); für libc-Puffer wird eine passende
+         *       Freigabefunktion übergeben.
          */
         struct path_deleter
         {
@@ -73,13 +74,13 @@ namespace pfadfinder
 
         /**
          * @brief Typalias für die zurückgegebenen Pfad-C-Zeichenketten.
-         * @note Die Array-Form von unique_ptr ist für dynamisch dimensionierte
-         *       Puffer beabsichtigt; std::array ist zur Laufzeit nicht dimensionierbar.
+         * @note Die Verwendung von unique_ptr für dynamisch dimensionierte
+         *       Puffer ist beabsichtigt; std::array ist zur Laufzeit nicht dimensionierbar.
          */
         using string_pointer = std::unique_ptr<char_type[], path_deleter>; // NOLINT(cppcoreguidelines-avoid-c-arrays)
 
         /**
-         * @brief Alloziiert einen Puffer für eine C-Zeichenkette mit delete_path-Deleter.
+         * @brief Alloziiert einen Puffer für eine C-Zeichenkette mit delete_path-Freigabefunktion.
          * @param count Anzahl der Zeichen (inkl. NUL-Terminator).
          * @return string_pointer Der alloziierte Puffer.
          */
@@ -108,7 +109,7 @@ namespace pfadfinder
          * @brief Gibt das statische Datenverzeichnis zurück.
          *
          * Unter Linux: /usr/share/\<appname\> (abgeleitet vom Binärverzeichnis).
-         * Unter macOS: Resources-Verzeichnis bei gebündelten Anwendungen, sonst share-Verzeichnis.
+         * Unter macOS: Ressourcenverzeichnis bei gebündelten Anwendungen, sonst Verzeichnis »share«.
          * Unter Windows: Gleich dem Binärverzeichnis.
          *
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
@@ -118,56 +119,60 @@ namespace pfadfinder
         [[nodiscard]] virtual string_pointer static_data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const noexcept;
 
         /**
-         * @brief Gibt das Benutzer-Datenverzeichnis zurück.
+         * @brief Gibt das Benutzerdatenverzeichnis zurück.
          *
          * Unter Linux: ~/.local/share/\<appname\>.
-         * Unter macOS: ~/Library/Application Support/\<appname\> (Bundle) oder ~/.local/share/\<appname\> (CLI).
+         * Unter macOS: ~/Library/Application Support/\<appname\> (Anwendungspaket) oder
+         *       ~/.local/share/\<appname\> (Kommandozeilenprogramm).
          * Unter Windows: \%APPDATA\%/\<appname\>.
          *
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return string_pointer Das Benutzer-Datenverzeichnis als C-Zeichenkette oder nullptr.
+         * @return string_pointer Das Benutzerdatenverzeichnis als C-Zeichenkette oder nullptr.
          */
         [[nodiscard]] virtual string_pointer data_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const noexcept;
 
         /**
-         * @brief Gibt das Benutzer-spezifische Konfigurationsverzeichnis zurück.
+         * @brief Gibt das benutzerspezifische Konfigurationsverzeichnis zurück.
          *
          * Unter Linux: ~/.config/\<appname\>.
-         * Unter macOS: ~/Library/Preferences/\<appname\> (Bundle) oder ~/.config/\<appname\> (CLI).
+         * Unter macOS: ~/Library/Preferences/\<appname\> (Anwendungspaket) oder
+         *       ~/.config/\<appname\> (Kommandozeilenprogramm).
          * Unter Windows: \%APPDATA\%/\<appname\>.
          *
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return string_pointer Das Benutzer-spezifische Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
+         * @return string_pointer Das benutzerspezifische Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
         [[nodiscard]] virtual string_pointer user_config_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const noexcept;
 
         /**
-         * @brief Gibt das Benutzer-spezifische Cache-Verzeichnis zurück.
+         * @brief Gibt das benutzerspezifische Zwischenspeicherverzeichnis zurück.
          *
          * Unter Linux: ~/.cache/\<appname\>.
-         * Unter macOS: ~/Library/Caches/\<appname\> (Bundle) oder ~/.cache/\<appname\> (CLI).
+         * Unter macOS: ~/Library/Caches/\<appname\> (Anwendungspaket) oder
+         *       ~/.cache/\<appname\> (Kommandozeilenprogramm).
          * Unter Windows: \%LOCALAPPDATA\%/\<appname\>/Cache.
          *
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return string_pointer Das Benutzer-spezifische Cache-Verzeichnis als C-Zeichenkette oder nullptr.
+         * @return string_pointer Das benutzerspezifische Zwischenspeicherverzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
         [[nodiscard]] virtual string_pointer cache_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const noexcept;
 
         /**
-         * @brief Gibt das Benutzer-spezifische Log-Verzeichnis zurück.
+         * @brief Gibt das benutzerspezifische Protokollverzeichnis zurück.
          *
          * Unter Linux: ~/.local/state/\<appname\>/log.
-         * Unter macOS: ~/Library/Logs/\<appname\> (Bundle) oder ~/.local/state/\<appname\>/log (CLI).
+         * Unter macOS: ~/Library/Logs/\<appname\> (Anwendungspaket) oder
+         *       ~/.local/state/\<appname\>/log (Kommandozeilenprogramm).
          * Unter Windows: \%LOCALAPPDATA\%/\<appname\>/Logs.
          *
          * @param exe_dir Das Verzeichnis der ausführbaren Datei.
          * @param app_name Der Name der Anwendung.
-         * @return string_pointer Das Benutzer-spezifische Log-Verzeichnis als C-Zeichenkette oder nullptr.
+         * @return string_pointer Das benutzerspezifische Protokollverzeichnis als C-Zeichenkette oder nullptr.
          * @note Umgebungsvariablen zur Pfadüberschreibung werden nicht berücksichtigt.
          */
         [[nodiscard]] virtual string_pointer log_dir(std::basic_string_view<char_type> exe_dir, std::string_view app_name) const noexcept;
@@ -175,7 +180,7 @@ namespace pfadfinder
         /**
          * @brief Gibt das temporäre Verzeichnis zurück.
          *
-         * Unter Linux: /tmp/\<appname\> oder systemweites Temp-Verzeichnis.
+         * Unter Linux: /tmp/\<appname\> oder systemweites Temporärverzeichnis.
          * Unter macOS: /tmp/\<appname\> oder ~/Library/Caches/TemporaryItems/\<appname\>.
          * Unter Windows: \%TEMP\%/\<appname\>.
          *
@@ -186,8 +191,8 @@ namespace pfadfinder
         [[nodiscard]] virtual string_pointer temp_dir(std::string_view app_name) const noexcept;
 
         /**
-         * @brief Gibt das Home-Verzeichnis des Benutzers zurück.
-         * @return string_pointer Das Home-Verzeichnis als C-Zeichenkette oder nullptr.
+         * @brief Gibt das Heimverzeichnis des Benutzers zurück.
+         * @return string_pointer Das Heimverzeichnis als C-Zeichenkette oder nullptr.
          */
         [[nodiscard]] virtual string_pointer home_dir() const noexcept;
 
@@ -201,7 +206,7 @@ namespace pfadfinder
          * @param app_name Der Name der Anwendung.
          * @return string_pointer Das geteilte Konfigurationsverzeichnis als C-Zeichenkette oder nullptr.
          *
-         * @note Linux-Backend erlaubt nur Lesen von /etc (kleinster gemeinsamer Nenner).
+         * @note Die Linux-Plattformschicht erlaubt nur Lesezugriff auf /etc (kleinster gemeinsamer Nenner).
          */
         [[nodiscard]] virtual string_pointer shared_config_dir(std::string_view app_name) const noexcept;
     };

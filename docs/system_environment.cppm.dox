@@ -14,9 +14,9 @@
  * The methods return the path as string_pointer (dynamically allocated,
  * null-terminated C string of arbitrary length). char_type is fs::path::value_type:
  * char on Unix, wchar_t on Windows. On failure nullptr is returned.
- * Der Deleter ist ein Funktionszeiger in path_deleter: delete_path für new[]-Puffer und
- * eine backend-spezifische Freigabefunktion für libc-Puffer (z. B. realpath). So kann ein
- * Backend libc-allozierte Puffer ohne Kopie durchreichen.
+ * The deleter is a function pointer wrapped in path_deleter: delete_path for new[] buffers
+ * and a backend-specific deallocation function for libc buffers (e.g. realpath). This allows
+ * backends to pass libc-allocated buffers without copying.
  * The conversion to fs::path takes place at a higher level (application_environment).
  *
  * @note On Linux, the paths data_dir (~/.local/share), user_config_dir (~/.config),

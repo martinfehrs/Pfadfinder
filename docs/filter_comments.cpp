@@ -1,9 +1,9 @@
 /**
  * @file
- * @brief Simple C++ comment filter for Doxygen
+ * @brief Einfacher C++-Kommentarfilter für Doxygen
  *
- * This program filters C++ comments from all .cppm files in a directory.
- * Usage: filter_comments <input_directory> <output_directory>
+ * Dieses Programm entfernt C++-Kommentare aus allen .cppm-Dateien eines Verzeichnisses.
+ * Aufruf: filter_comments <eingabeverzeichnis> <ausgabeverzeichnis>
  */
 
 #include <filesystem>

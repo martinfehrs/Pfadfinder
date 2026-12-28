@@ -1,6 +1,6 @@
 /**
  * @file linux_environment_tests.cpp
- * @brief Integrationstests für linux_system_environment
+ * @brief Integrationsprüfungen für linux_system_environment
  * @author Martin Fehrs
  */
 

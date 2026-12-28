@@ -30,7 +30,7 @@ namespace pfadfinder
      *
      * @note push_back ist privat und darf ausschließlich von application_environment
      * aufgerufen werden. Es gibt keine weiteren Schreibfunktionalitäten; der
-     * lesende Zugriff erfolgt ausschließlich über const-Methoden.
+     * lesende Zugriff erfolgt ausschließlich über konstante Methoden.
      */
     export class config_list
     {
@@ -115,7 +115,7 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Hängt einen Pfad per Move an das Ende der Liste an.
+         * @brief Hängt einen Pfad durch Verschiebung an das Ende der Liste an.
          * @note Privat: nur application_environment darf diese Methode aufrufen.
          *        Ein Aufruf bei voller Liste ist ein interner Programmierfehler
          *        und wird durch assert und den geprüften Zugriff abgefangen.

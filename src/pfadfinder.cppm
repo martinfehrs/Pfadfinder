@@ -30,14 +30,15 @@ namespace pfadfinder
     /**
      * @brief Stellt Methoden zur Bestimmung verschiedener Verzeichnisse einer Anwendung bereit.
      * 
-     * Diese Klasse kapselt die Logik zur Ermittlung von Pfaden wie dem Executable-Pfad,
-     * Datenverzeichnis, Konfigurationsverzeichnis und Cache-Verzeichnis für verschiedene
+     * Diese Klasse kapselt die Logik zur Ermittlung des Pfads zur ausführbaren Datei,
+     * von Daten-, Konfigurations- und Zwischenspeicherverzeichnissen für verschiedene
      * Plattformen (Windows, Linux, macOS).
      *
-     * Die Ergebnisse der Methoden werden als Objektvariablen gecacht, um wiederholte
+     * Die Ergebnisse der Methoden werden als Objektvariablen zwischengespeichert, um wiederholte
      * Berechnungen zu vermeiden.
      * 
-     * @tparam system_environment Typ der Backend-Implementierung, Standardmäßig pfadfinder::default_system_environment.
+     * @tparam system_environment Typ der Plattformimplementierung, Standardmäßig
+     *       pfadfinder::default_system_environment.
      * 
      * @note Wenn kein app_name angegeben wird, wird der Dateiname der ausführbaren Datei verwendet.
      */
@@ -48,10 +49,10 @@ namespace pfadfinder
     public:
   
         /**
-         * @brief Erstellt eine neue application_environment Instanz.
+         * @brief Erstellt eine neue application_environment-Instanz.
          * @param app_name Der Name der Anwendung (optional).
          *                 Wenn nicht angegeben, wird der Dateiname der ausführbaren Datei verwendet.
-         * @param system_env Backend-Implementierung für Pfadermittlung.
+         * @param system_env Plattformimplementierung für Pfadermittlung.
          */
         explicit application_environment(std::string app_name = "", system_environment system_env = system_environment{}) // NOLINT(performance-unnecessary-value-param)
             : app_name(std::move(app_name)), system_env(std::move_if_noexcept(system_env))
@@ -73,7 +74,7 @@ namespace pfadfinder
         /**
          * @brief Gibt den vollständigen Pfad zur ausführbaren Datei zurück oder std::nullopt, falls dieser nicht ermittelt werden kann.
          *
-         * Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          *
          * @return std::optional<fs::path> Der vollständige Pfad zur ausführbaren Datei oder std::nullopt.
          */
@@ -97,7 +98,7 @@ namespace pfadfinder
         /**
          * @brief Gibt das Verzeichnis der ausführbaren Datei zurück oder std::nullopt, falls dieses nicht ermittelt werden kann.
          *
-         * Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          *
          * @return std::optional<fs::path> Das Verzeichnis der ausführbaren Datei oder std::nullopt.
          */
@@ -110,10 +111,10 @@ namespace pfadfinder
          * @brief Gibt das statische Datenverzeichnis der Anwendung zurück.
          * 
          * Unter Windows entspricht dies dem Binärverzeichnis.
-         * Unter Linux wird das share-Verzeichnis aus dem Binärverzeichnis abgeleitet
+         * Unter Linux wird das Verzeichnis »share« aus dem Binärverzeichnis abgeleitet
          * (z. B. /usr/bin/myapp → /usr/share/myapp).
-         * Unter macOS wird bei gebündelten Anwendungen das Resources-Verzeichnis
-         * zurückgegeben, ansonsten ähnlich wie Linux das share-Verzeichnis.
+         * Unter macOS wird bei gebündelten Anwendungen das Ressourcenverzeichnis
+         * zurückgegeben, ansonsten ähnlich wie Linux das Verzeichnis »share«.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
          * @return fs::path Das statische Datenverzeichnis der Anwendung (Basis oder Basis + rel_path).
@@ -135,7 +136,7 @@ namespace pfadfinder
         /**
          * @brief Gibt das statische Datenverzeichnis der Anwendung zurück oder std::nullopt, falls dieses nicht existiert.
          *
-         * Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          *
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
          * @return std::optional<fs::path> Das statische Datenverzeichnis der Anwendung (Basis + rel_path) oder std::nullopt.
@@ -184,7 +185,7 @@ namespace pfadfinder
         /**
          * @brief Gibt das geteilte Konfigurationsverzeichnis der Anwendung zurück oder std::nullopt, falls dieses nicht existiert.
          *
-         * Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          *
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
          * @return std::optional<fs::path> Das geteilte Konfigurationsverzeichnis der Anwendung (Basis + rel_path) oder std::nullopt.
@@ -234,7 +235,7 @@ namespace pfadfinder
          * ~/Library/Application Support/\<appname\>, ansonsten ~/.local/share/\<appname\>.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
-         * @return fs::path Das Benutzer-Datenverzeichnis der Anwendung (Basis + rel_path).
+         * @return fs::path Das Benutzerdatenverzeichnis der Anwendung (Basis + rel_path).
          * @throws directory_not_found Wenn das Verzeichnis nicht existiert.
          */
         [[nodiscard]] fs::path data_dir(const fs::path& rel_path = "") const
@@ -251,12 +252,14 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das Benutzer-spezifische Datenverzeichnis der Anwendung zurück oder std::nullopt, falls dieses nicht existiert.
+         * @brief Gibt das benutzerspezifische Datenverzeichnis der Anwendung zurück oder std::nullopt,
+         *       falls dieses nicht existiert.
          *
-         * Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          *
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
-         * @return std::optional<fs::path> Das Benutzer-Datenverzeichnis der Anwendung (Basis + rel_path) oder std::nullopt.
+         * @return std::optional<fs::path> Das Benutzerdatenverzeichnis der Anwendung
+         *       (Basis + rel_path) oder std::nullopt.
          */
         [[nodiscard]] std::optional<fs::path> find_data_dir(const fs::path& rel_path = "") const
         {
@@ -272,7 +275,7 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Erstellt das Benutzer-spezifische Datenverzeichnis und gibt es zurück.
+         * @brief Erstellt das benutzerspezifische Datenverzeichnis und gibt es zurück.
          * 
          * Unter Windows entspricht dies \%APPDATA\%/\<appname\>.
          * Unter Linux entspricht dies ~/.local/share/\<appname\>.
@@ -280,7 +283,7 @@ namespace pfadfinder
          * ~/Library/Application Support/\<appname\>, ansonsten ~/.local/share/\<appname\>.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
-         * @return fs::path Das Benutzer-Datenverzeichnis der Anwendung (Basis + rel_path).
+         * @return fs::path Das Benutzerdatenverzeichnis der Anwendung (Basis + rel_path).
          */
         [[nodiscard]] fs::path create_data_dir(const fs::path& rel_path = "") const
         {
@@ -295,7 +298,7 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das Benutzer-spezifische Konfigurationsverzeichnis der Anwendung zurück.
+         * @brief Gibt das benutzerspezifische Konfigurationsverzeichnis der Anwendung zurück.
          * 
          * Unter Windows entspricht dies \%APPDATA\%/\<appname\>.
          * Unter Linux entspricht dies ~/.config/\<appname\>.
@@ -303,7 +306,7 @@ namespace pfadfinder
          * ~/Library/Preferences/\<appname\>, ansonsten ~/.config/\<appname\>.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
-         * @return fs::path Das Benutzer-spezifische Konfigurationsverzeichnis der Anwendung (Basis + rel_path).
+         * @return fs::path Das benutzerspezifische Konfigurationsverzeichnis der Anwendung (Basis + rel_path).
          * @throws directory_not_found Wenn das Verzeichnis nicht existiert.
          */
         [[nodiscard]] fs::path user_config_dir(const fs::path& rel_path = "") const
@@ -320,7 +323,7 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Erstellt das Benutzer-spezifische Konfigurationsverzeichnis der Anwendung und gibt es zurück.
+         * @brief Erstellt das benutzerspezifische Konfigurationsverzeichnis der Anwendung und gibt es zurück.
          * 
          * Unter Windows entspricht dies \%APPDATA\%/\<appname\>.
          * Unter Linux entspricht dies ~/.config/\<appname\>.
@@ -328,7 +331,7 @@ namespace pfadfinder
          * ~/Library/Preferences/\<appname\>, ansonsten ~/.config/\<appname\>.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
-         * @return fs::path Das Benutzer-spezifische Konfigurationsverzeichnis der Anwendung (Basis + rel_path).
+         * @return fs::path Das benutzerspezifische Konfigurationsverzeichnis der Anwendung (Basis + rel_path).
          */
         [[nodiscard]] fs::path create_user_config_dir(const fs::path& rel_path = "") const
         {
@@ -343,9 +346,9 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt den Pfad zu einer Benutzer-Konfigurationsdatei zurück.
+         * @brief Gibt den Pfad zu einer Benutzerkonfigurationsdatei zurück.
          * 
-         * Fügt einen relativen Dateipfad zum Benutzer-Konfigurationsverzeichnis hinzu
+         * Fügt einen relativen Dateipfad zum Benutzerkonfigurationsverzeichnis hinzu
          * und prüft, ob die Datei existiert.
          * 
          * @param rel_path Relativer Pfad zur Konfigurationsdatei.
@@ -364,10 +367,10 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt den Pfad einer Benutzer-Konfigurationsdatei zurück oder std::nullopt, falls diese nicht existiert.
+         * @brief Gibt den Pfad einer Benutzerkonfigurationsdatei zurück oder std::nullopt, falls diese nicht existiert.
          * 
-         * Fügt einen relativen Dateipfad zum Benutzer-Konfigurationsverzeichnis hinzu
-         * und prüft, ob die Datei existiert. Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Fügt einen relativen Dateipfad zum Benutzerkonfigurationsverzeichnis hinzu
+         * und prüft, ob die Datei existiert. Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          * 
          * @param rel_path Relativer Pfad zur Konfigurationsdatei.
          * @return std::optional<fs::path> Der vollständige Pfad zur Konfigurationsdatei oder std::nullopt.
@@ -384,10 +387,11 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt den Pfad zu einem Benutzer-Konfigurationsverzeichnis zurück oder std::nullopt, falls dieses nicht existiert.
+         * @brief Gibt den Pfad zu einem Benutzerkonfigurationsverzeichnis zurück oder std::nullopt,
+         *       falls dieses nicht existiert.
          * 
-         * Fügt einen relativen Verzeichnispfad zum Benutzer-Konfigurationsverzeichnis hinzu
-         * und prüft, ob das Verzeichnis existiert. Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Fügt einen relativen Verzeichnispfad zum Benutzerkonfigurationsverzeichnis hinzu
+         * und prüft, ob das Verzeichnis existiert. Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          * 
          * @param rel_path Relativer Pfad zum Konfigurationsverzeichnis.
          * @return std::optional<fs::path> Der vollständige Pfad zum Konfigurationsverzeichnis oder std::nullopt.
@@ -431,7 +435,7 @@ namespace pfadfinder
          * @brief Gibt den Pfad einer geteilten Konfigurationsdatei zurück oder std::nullopt, falls diese nicht existiert.
          * 
          * Fügt einen relativen Dateipfad zum geteilten Konfigurationsverzeichnis hinzu
-         * und prüft, ob die Datei existiert. Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * und prüft, ob die Datei existiert. Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          * 
          * @param rel_path Relativer Pfad zur Konfigurationsdatei.
          * @return std::optional<fs::path> Der vollständige Pfad zur Konfigurationsdatei oder std::nullopt.
@@ -451,7 +455,7 @@ namespace pfadfinder
         /**
          * @brief Sucht nach einer Konfigurationsdatei im Benutzer- und dann im geteilten Konfigurationsverzeichnis.
          * 
-         * Zuerst wird im Benutzer-Konfigurationsverzeichnis nach der Datei gesucht.
+         * Zuerst wird im Benutzerkonfigurationsverzeichnis nach der Datei gesucht.
          * Falls diese nicht existiert, wird im geteilten Konfigurationsverzeichnis gesucht.
          * Falls die Datei in keinem der beiden Verzeichnisse existiert, wird std::nullopt zurückgegeben.
          * 
@@ -469,7 +473,7 @@ namespace pfadfinder
         /**
          * @brief Gibt alle verfügbaren Konfigurationsdateien zurück.
          *
-         * Durchsucht sowohl das Benutzer-Konfigurationsverzeichnis als auch das geteilte
+         * Durchsucht sowohl das Benutzerkonfigurationsverzeichnis als auch das geteilte
          * Konfigurationsverzeichnis nach der angegebenen Konfigurationsdatei.
          * Gibt alle gefundenen Konfigurationsdateien zurück (0, 1 oder 2 Einträge).
          *
@@ -490,7 +494,7 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das Benutzer-spezifische Cache-Verzeichnis der Anwendung zurück.
+         * @brief Gibt das benutzerspezifische Zwischenspeicherverzeichnis der Anwendung zurück.
          * 
          * Unter Windows entspricht dies \%LOCALAPPDATA\%/\<appname\>/Cache.
          * Unter Linux entspricht dies ~/.cache/\<appname\>.
@@ -498,7 +502,7 @@ namespace pfadfinder
          * ~/Library/Caches/\<appname\>, ansonsten ~/.cache/\<appname\>.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
-         * @return fs::path Das Benutzer-spezifische Cache-Verzeichnis der Anwendung (Basis + rel_path).
+         * @return fs::path Das benutzerspezifische Zwischenspeicherverzeichnis der Anwendung (Basis + rel_path).
          * @throws directory_not_found Wenn das Verzeichnis nicht existiert.
          */
         [[nodiscard]] fs::path cache_dir(const fs::path& rel_path = "") const
@@ -515,7 +519,7 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Erstellt das Benutzer-spezifische Cache-Verzeichnis und gibt es zurück.
+         * @brief Erstellt das benutzerspezifische Zwischenspeicherverzeichnis und gibt es zurück.
          * 
          * Unter Windows entspricht dies \%LOCALAPPDATA\%/\<appname\>/Cache.
          * Unter Linux entspricht dies ~/.cache/\<appname\>.
@@ -523,7 +527,7 @@ namespace pfadfinder
          * ~/Library/Caches/\<appname\>, ansonsten ~/.cache/\<appname\>.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
-         * @return fs::path Das Benutzer-spezifische Cache-Verzeichnis der Anwendung (Basis + rel_path).
+         * @return fs::path Das benutzerspezifische Zwischenspeicherverzeichnis der Anwendung (Basis + rel_path).
          */
         [[nodiscard]] fs::path create_cache_dir(const fs::path& rel_path = "") const
         {
@@ -538,13 +542,14 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt den Pfad zu einem Benutzer-Cache-Verzeichnis zurück oder std::nullopt, falls dieses nicht existiert.
+         * @brief Gibt den Pfad zu einem Benutzer-Zwischenspeicherverzeichnis zurück oder std::nullopt,
+         *       falls dieses nicht existiert.
          * 
-         * Fügt einen relativen Verzeichnispfad zum Benutzer-Cache-Verzeichnis hinzu
-         * und prüft, ob das Verzeichnis existiert. Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Fügt einen relativen Verzeichnispfad zum Benutzer-Zwischenspeicherverzeichnis hinzu
+         * und prüft, ob das Verzeichnis existiert. Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          * 
-         * @param rel_path Relativer Pfad zum Cache-Verzeichnis.
-         * @return std::optional<fs::path> Der vollständige Pfad zum Cache-Verzeichnis oder std::nullopt.
+         * @param rel_path Relativer Pfad zum Zwischenspeicherverzeichnis.
+         * @return std::optional<fs::path> Der vollständige Pfad zum Zwischenspeicherverzeichnis oder std::nullopt.
          */
         [[nodiscard]] std::optional<fs::path> find_cache_dir(const fs::path& rel_path = "") const
         {
@@ -560,15 +565,15 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das Benutzer-spezifische Log-Verzeichnis der Anwendung zurück.
+         * @brief Gibt das benutzerspezifische Protokollverzeichnis der Anwendung zurück.
          * 
          * Unter Windows entspricht dies \%LOCALAPPDATA\%/\<appname\>/Logs.
          * Unter Linux entspricht dies ~/.local/state/\<appname\>/log.
-         * Unter macOS (Bundle) entspricht dies ~/Library/Logs/\<appname\>.
-         * Unter macOS (CLI) entspricht dies ~/.local/state/\<appname\>/log.
+         * Unter macOS (Anwendungspaket) entspricht dies ~/Library/Logs/\<appname\>.
+         * Unter macOS (Kommandozeilenprogramm) entspricht dies ~/.local/state/\<appname\>/log.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
-         * @return fs::path Das Benutzer-spezifische Log-Verzeichnis der Anwendung (Basis + rel_path).
+         * @return fs::path Das benutzerspezifische Protokollverzeichnis der Anwendung (Basis + rel_path).
          * @throws directory_not_found Wenn das Verzeichnis nicht existiert.
          */
         [[nodiscard]] fs::path log_dir(const fs::path& rel_path = "") const
@@ -585,12 +590,14 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das Benutzer-spezifische Log-Verzeichnis der Anwendung zurück oder std::nullopt, falls dieses nicht existiert.
+         * @brief Gibt das benutzerspezifische Protokollverzeichnis der Anwendung zurück oder std::nullopt,
+         *       falls dieses nicht existiert.
          *
-         * Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          *
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
-         * @return std::optional<fs::path> Das Benutzer-spezifische Log-Verzeichnis der Anwendung (Basis + rel_path) oder std::nullopt.
+         * @return std::optional<fs::path> Das benutzerspezifische Protokollverzeichnis der Anwendung
+         *       (Basis + rel_path) oder std::nullopt.
          */
         [[nodiscard]] std::optional<fs::path> find_log_dir(const fs::path& rel_path = "") const
         {
@@ -606,15 +613,15 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Erstellt das Benutzer-spezifische Log-Verzeichnis und gibt es zurück.
+         * @brief Erstellt das benutzerspezifische Protokollverzeichnis und gibt es zurück.
          * 
          * Unter Windows entspricht dies \%LOCALAPPDATA\%/\<appname\>/Logs.
          * Unter Linux entspricht dies ~/.local/state/\<appname\>/log.
-         * Unter macOS (Bundle) entspricht dies ~/Library/Logs/\<appname\>.
-         * Unter macOS (CLI) entspricht dies ~/.local/state/\<appname\>/log.
+         * Unter macOS (Anwendungspaket) entspricht dies ~/Library/Logs/\<appname\>.
+         * Unter macOS (Kommandozeilenprogramm) entspricht dies ~/.local/state/\<appname\>/log.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
-         * @return fs::path Das Benutzer-spezifische Log-Verzeichnis der Anwendung (Basis + rel_path).
+         * @return fs::path Das benutzerspezifische Protokollverzeichnis der Anwendung (Basis + rel_path).
          */
         [[nodiscard]] fs::path create_log_dir(const fs::path& rel_path = "") const
         {
@@ -632,7 +639,7 @@ namespace pfadfinder
          * @brief Gibt das temporäre Verzeichnis der Anwendung zurück.
          * 
          * Unter Windows entspricht dies \%TEMP\%/\<appname\>.
-         * Unter Linux entspricht dies /tmp/\<appname\> oder dem systemweiten Temp-Verzeichnis.
+         * Unter Linux entspricht dies /tmp/\<appname\> oder dem systemweiten Temporärverzeichnis.
          * Unter macOS entspricht dies /tmp/\<appname\> oder ~/Library/Caches/TemporaryItems/\<appname\>.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
@@ -656,7 +663,7 @@ namespace pfadfinder
         /**
          * @brief Gibt das temporäre Verzeichnis der Anwendung zurück oder std::nullopt, falls dieses nicht existiert.
          *
-         * Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          *
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
          * @return std::optional<fs::path> Das temporäre Verzeichnis der Anwendung (Basis + rel_path) oder std::nullopt.
@@ -678,7 +685,7 @@ namespace pfadfinder
          * @brief Erstellt das temporäre Verzeichnis der Anwendung und gibt es zurück.
          * 
          * Unter Windows entspricht dies \%TEMP\%/\<appname\>.
-         * Unter Linux entspricht dies /tmp/\<appname\> oder dem systemweiten Temp-Verzeichnis.
+         * Unter Linux entspricht dies /tmp/\<appname\> oder dem systemweiten Temporärverzeichnis.
          * Unter macOS entspricht dies /tmp/\<appname\> oder ~/Library/Caches/TemporaryItems/\<appname\>.
          * 
          * @param rel_path Relativer Pfad zum Basisverzeichnis (optional).
@@ -698,12 +705,12 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das Home-Verzeichnis des Benutzers zurück.
+         * @brief Gibt das Heimverzeichnis des Benutzers zurück.
          * 
          * Unter Windows entspricht dies \%USERPROFILE\%.
          * Unter Linux und macOS entspricht dies $HOME.
          * 
-         * @return fs::path Das Home-Verzeichnis des Benutzers.
+         * @return fs::path Das Heimverzeichnis des Benutzers.
          */
         [[nodiscard]] fs::path home_dir() const
         {
@@ -714,11 +721,12 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das Home-Verzeichnis des Benutzers zurück oder std::nullopt, falls dieses nicht ermittelt werden kann.
+         * @brief Gibt das Heimverzeichnis des Benutzers zurück oder std::nullopt,
+         *       falls dieses nicht ermittelt werden kann.
          *
-         * Gibt std::nullopt zurück, statt eine Exception zu werfen.
+         * Gibt std::nullopt zurück, statt eine Ausnahme zu werfen.
          *
-         * @return std::optional<fs::path> Das Home-Verzeichnis des Benutzers oder std::nullopt.
+         * @return std::optional<fs::path> Das Heimverzeichnis des Benutzers oder std::nullopt.
          */
         [[nodiscard]] std::optional<fs::path> find_home_dir() const
         {
@@ -728,8 +736,8 @@ namespace pfadfinder
     private:
 
         /**
-         * @brief Gibt den gecachten Pfad zur ausführbaren Datei zurück.
-         * @return std::optional<fs::path> Der gecachte Pfad zur ausführbaren Datei oder std::nullopt.
+         * @brief Gibt den zwischengespeicherten Pfad zur ausführbaren Datei zurück.
+         * @return std::optional<fs::path> Der zwischengespeicherte Pfad zur ausführbaren Datei oder std::nullopt.
          */
         [[nodiscard]] std::optional<fs::path> get_executable_path() const
         {
@@ -752,8 +760,9 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das gecachte Verzeichnis der ausführbaren Datei zurück.
-         * @return std::optional<fs::path> Das gecachte Verzeichnis der ausführbaren Datei oder std::nullopt.
+         * @brief Gibt das zwischengespeicherte Verzeichnis der ausführbaren Datei zurück.
+         * @return std::optional<fs::path> Das zwischengespeicherte Verzeichnis der ausführbaren Datei
+         *       oder std::nullopt.
          */
         [[nodiscard]] std::optional<fs::path> get_executable_dir() const
         {
@@ -768,8 +777,8 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das gecachte statische Datenverzeichnis zurück.
-         * @return std::optional<fs::path> Das gecachte statische Datenverzeichnis oder std::nullopt.
+         * @brief Gibt das zwischengespeicherte statische Datenverzeichnis zurück.
+         * @return std::optional<fs::path> Das zwischengespeicherte statische Datenverzeichnis oder std::nullopt.
          */
         [[nodiscard]] std::optional<fs::path> get_static_data_dir() const
         {
@@ -786,8 +795,8 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das gecachte Benutzer-Datenverzeichnis zurück.
-         * @return fs::path Das gecachte Benutzer-Datenverzeichnis.
+         * @brief Gibt das zwischengespeicherte Benutzerdatenverzeichnis zurück.
+         * @return fs::path Das zwischengespeicherte Benutzerdatenverzeichnis.
          */
         [[nodiscard]] std::optional<fs::path> get_data_dir() const
         {
@@ -804,8 +813,8 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das gecachte Benutzer-spezifische Konfigurationsverzeichnis zurück.
-         * @return fs::path Das gecachte Benutzer-spezifische Konfigurationsverzeichnis.
+         * @brief Gibt das zwischengespeicherte benutzerspezifische Konfigurationsverzeichnis zurück.
+         * @return fs::path Das zwischengespeicherte benutzerspezifische Konfigurationsverzeichnis.
          */
         [[nodiscard]] std::optional<fs::path> get_user_config_dir() const
         {
@@ -822,8 +831,8 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das gecachte Benutzer-spezifische Cache-Verzeichnis zurück.
-         * @return fs::path Das gecachte Benutzer-spezifische Cache-Verzeichnis.
+         * @brief Gibt das zwischengespeicherte benutzerspezifische Zwischenspeicherverzeichnis zurück.
+         * @return fs::path Das zwischengespeicherte benutzerspezifische Zwischenspeicherverzeichnis.
          */
         [[nodiscard]] std::optional<fs::path> get_cache_dir() const
         {
@@ -840,8 +849,8 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das gecachte Benutzer-spezifische Log-Verzeichnis zurück.
-         * @return fs::path Das gecachte Benutzer-spezifische Log-Verzeichnis.
+         * @brief Gibt das zwischengespeicherte benutzerspezifische Protokollverzeichnis zurück.
+         * @return fs::path Das zwischengespeicherte benutzerspezifische Protokollverzeichnis.
          */
         [[nodiscard]] std::optional<fs::path> get_log_dir() const
         {
@@ -858,8 +867,8 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das gecachte temporäre Verzeichnis zurück.
-         * @return fs::path Das gecachte temporäre Verzeichnis.
+         * @brief Gibt das zwischengespeicherte temporäre Verzeichnis zurück.
+         * @return fs::path Das zwischengespeicherte temporäre Verzeichnis.
          */
         [[nodiscard]] std::optional<fs::path> get_temp_dir() const
         {
@@ -873,8 +882,8 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das gecachte geteilte Konfigurationsverzeichnis zurück.
-         * @return fs::path Das gecachte geteilte Konfigurationsverzeichnis.
+         * @brief Gibt das zwischengespeicherte geteilte Konfigurationsverzeichnis zurück.
+         * @return fs::path Das zwischengespeicherte geteilte Konfigurationsverzeichnis.
          */
         [[nodiscard]] std::optional<fs::path> get_shared_config_dir() const
         {
@@ -888,8 +897,8 @@ namespace pfadfinder
         }
 
         /**
-         * @brief Gibt das gecachte Home-Verzeichnis des Benutzers zurück.
-         * @return std::optional<fs::path> Das gecachte Home-Verzeichnis oder std::nullopt.
+         * @brief Gibt das zwischengespeicherte Heimverzeichnis des Benutzers zurück.
+         * @return std::optional<fs::path> Das zwischengespeicherte Heimverzeichnis oder std::nullopt.
          */
         [[nodiscard]] std::optional<fs::path> get_home_dir() const
         {
@@ -908,26 +917,26 @@ namespace pfadfinder
         /** @brief Plattformspezifische Implementierung für Pfadermittlung. */
         [[no_unique_address]] system_environment system_env;
 
-        // Cache für die berechneten Pfade (Lazy Initialization)
-        /** @brief Gecachter Pfad zur ausführbaren Datei. */
+        // Zwischenspeicher für die berechneten Pfade (verzögerte Initialisierung)
+        /** @brief Zwischengespeicherter Pfad zur ausführbaren Datei. */
         mutable std::optional<fs::path> cached_executable_path;
-        /** @brief Gecachtes Verzeichnis der ausführbaren Datei. */
+        /** @brief Zwischengespeichertes Verzeichnis der ausführbaren Datei. */
         mutable std::optional<fs::path> cached_executable_dir;
-        /** @brief Gecachtes statisches Datenverzeichnis. */
+        /** @brief Zwischengespeichertes statisches Datenverzeichnis. */
         mutable std::optional<fs::path> cached_static_data_dir;
-        /** @brief Gecachtes Benutzer-Datenverzeichnis. */
+        /** @brief Zwischengespeichertes Benutzerdatenverzeichnis. */
         mutable std::optional<fs::path> cached_data_dir;
-        /** @brief Gecachtes Benutzer-spezifische Konfigurationsverzeichnis. */
+        /** @brief Zwischengespeichertes benutzerspezifisches Konfigurationsverzeichnis. */
         mutable std::optional<fs::path> cached_user_config_dir;
-        /** @brief Gecachtes Benutzer-spezifische Cache-Verzeichnis. */
+        /** @brief Zwischengespeichertes benutzerspezifisches Zwischenspeicherverzeichnis. */
         mutable std::optional<fs::path> cached_cache_dir;
-        /** @brief Gecachtes Benutzer-spezifische Log-Verzeichnis. */
+        /** @brief Zwischengespeichertes benutzerspezifisches Protokollverzeichnis. */
         mutable std::optional<fs::path> cached_log_dir;
-        /** @brief Gecachtes temporäres Verzeichnis. */
+        /** @brief Zwischengespeichertes temporäres Verzeichnis. */
         mutable std::optional<fs::path> cached_temp_dir;
-        /** @brief Gecachtes Home-Verzeichnis. */
+        /** @brief Zwischengespeichertes Heimverzeichnis. */
         mutable std::optional<fs::path> cached_home_dir;
-        /** @brief Gecachtes geteiltes Konfigurationsverzeichnis. */
+        /** @brief Zwischengespeichertes geteiltes Konfigurationsverzeichnis. */
         mutable std::optional<fs::path> cached_shared_config_dir;
     };
 
