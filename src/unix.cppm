@@ -7,26 +7,22 @@
  * die sowohl von Linux als auch von macOS verwendet werden.
  *
  * Die Funktionen liefern Pfade als dynamisch alloziierte, nullterminierte C-Zeichenkette
- * (fs::path::value_type, unter Unix char) zurück; bei Misserfolg nullptr.
+ * (default_system_environment::char_type, unter Unix char) zurück; bei Misserfolg nullptr.
  */
 
 module;
 
+#include <cstdlib>
 #include <cstring>
-#include <filesystem>
 #include <initializer_list>
-#include <memory>
 #include <string_view>
-#include <system_error>
 
-#include <unistd.h>
+#include <sys/stat.h>
 
 module pfadfinder:unix;
 
 import :errors;
 import :system_environment;
-
-namespace fs = std::filesystem;
 
 namespace pfadfinder
 {
@@ -80,15 +76,33 @@ namespace pfadfinder
         return concat_c_strings({ home });
     }
 
+    [[nodiscard]] bool is_existing_directory(const char* path) noexcept
+    {
+        struct stat status {};
+
+        return ::stat(path, &status) == 0 && S_ISDIR(status.st_mode);
+    }
+
+    [[nodiscard]] const char* find_temp_directory() noexcept
+    {
+        for (const char* name : { "TMPDIR", "TMP", "TEMP", "TEMPDIR" })
+        {
+            const char* path = std::getenv(name);
+            if (path)
+                return is_existing_directory(path) ? path : nullptr;
+        }
+
+        return is_existing_directory("/tmp") ? "/tmp" : nullptr;
+    }
+
     [[nodiscard]] default_system_environment::string_pointer get_temp_dir(std::string_view app_name) noexcept
     {
-        std::error_code ec;
-        const auto temp = fs::temp_directory_path(ec);
+        const char* temp = find_temp_directory();
 
-        if (ec)
+        if (!temp)
             return nullptr;
 
-        return join_path_c_string(temp.native(), app_name);
+        return join_path_c_string(temp, app_name);
     }
 
     [[nodiscard]] default_system_environment::string_pointer get_unix_user_data_dir(std::string_view app_name) noexcept
