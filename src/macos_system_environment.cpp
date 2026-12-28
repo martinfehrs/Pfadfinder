@@ -16,6 +16,8 @@ module;
 #include <string>
 #include <string_view>
 
+#include <gsl/pointers>
+
 module pfadfinder;
 
 import :unix;
@@ -24,7 +26,7 @@ namespace fs = std::filesystem;
 
 namespace
 {
-    void free_path(char* p) noexcept
+    void free_path(gsl::owner<char*> p) noexcept
     {
         std::free(p); // NOLINT(cppcoreguidelines-no-malloc)
     }
