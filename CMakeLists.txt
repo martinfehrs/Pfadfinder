@@ -30,6 +30,8 @@ target_sources(pfadfinder PUBLIC
               src/system_environment.cppm
 )
 
+target_sources(pfadfinder PRIVATE src/path_deleter.cpp)
+
 if(CMAKE_SYSTEM_NAME STREQUAL "Windows")
     target_sources(pfadfinder PRIVATE src/windows_system_environment.cpp)
 elseif(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
