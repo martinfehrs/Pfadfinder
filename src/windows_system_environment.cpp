@@ -146,6 +146,7 @@ namespace pfadfinder
 {
     default_system_environment::string_pointer default_system_environment::executable_path() const noexcept
     {
+        constexpr std::size_t max_buffer_size = 32768;
         std::size_t buffer_size = MAX_PATH;
 
         for (;;)
@@ -167,7 +168,7 @@ namespace pfadfinder
                 return buffer;
             }
 
-            if (buffer_size >= 32768)
+            if (buffer_size >= max_buffer_size)
                 return nullptr;
 
             buffer_size *= 2;
