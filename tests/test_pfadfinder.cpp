@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <stdexcept>
 #include <fstream>
 
 // CATCH2 Header (single-include version)
@@ -1261,6 +1262,7 @@ TEST_CASE("pfadfinder::config_list: Verhalten der stapelbasierten Konfigurations
         REQUIRE(list.size() == 0);
         REQUIRE(pfadfinder::config_list::capacity() == 2);
         REQUIRE(list.begin() == list.end());
+        REQUIRE_THROWS_AS(list.at(0), std::out_of_range);
     }
 
     SECTION("config_files befüllt die Liste über den Zugriff der befreundeten Klasse")
@@ -1279,6 +1281,9 @@ TEST_CASE("pfadfinder::config_list: Verhalten der stapelbasierten Konfigurations
         REQUIRE_FALSE(result.empty());
         REQUIRE(result[0] == user_config_dir / "test_config.json");
         REQUIRE(result[1] == shared_config_dir / "test_config.json");
+        REQUIRE(result.at(0) == result[0]);
+        REQUIRE(result.at(1) == result[1]);
+        REQUIRE_THROWS_AS(result.at(2), std::out_of_range);
 
         std::size_t iterated = 0;
         for (const auto& path : result)
@@ -1288,5 +1293,19 @@ TEST_CASE("pfadfinder::config_list: Verhalten der stapelbasierten Konfigurations
         }
         REQUIRE(iterated == 2);
         REQUIRE(result.end() - result.begin() == 2);
+    }
+
+    SECTION("at prüft gegen die Anzahl statt gegen die Kapazität")
+    {
+        test_backend::test_system_environment backend;
+        pfadfinder::application_environment<test_backend::test_system_environment> env("config_list_at_app", backend);
+
+        auto user_config_dir = env.create_user_config_dir();
+        std::ofstream(user_config_dir / "test_config.json") << "{}" << std::endl;
+
+        auto result = env.config_files("test_config.json");
+        REQUIRE(result.size() == 1);
+        REQUIRE(result.at(0) == user_config_dir / "test_config.json");
+        REQUIRE_THROWS_AS(result.at(1), std::out_of_range);
     }
 }
