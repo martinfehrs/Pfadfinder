@@ -126,7 +126,7 @@ Zugriff auf folgende Betriebssystemabhängigen Pfade und deren Unterpfade.
 ## Voraussetzungen
 
 - C++23
-- CMake 3.28 oder höher
+- CMake 4.3 oder höher
 - Ninja (im PATH)
 - Compiler mit C++-Modul-Unterstützung (GCC 15, Clang 19, MSVC 19.40+)
 

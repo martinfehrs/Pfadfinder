@@ -127,7 +127,7 @@ Using an instance of the `pfadfinder::application_environment` class, you get ac
 ## Requirements
 
 - C++23
-- CMake 3.28 or higher
+- CMake 4.3 or higher
 - Ninja (in PATH)
 - Compiler with C++ module support (GCC 15, Clang 19, MSVC 19.40+)
 
