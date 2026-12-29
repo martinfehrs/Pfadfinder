@@ -23,6 +23,7 @@ namespace pfadfinder
 {
     default_system_environment::string_pointer default_system_environment::executable_path() const noexcept
     {
+        constexpr std::size_t max_buffer_size = 1U << 20;
         std::size_t buffer_size = PATH_MAX;
 
         for (;;)
@@ -40,7 +41,7 @@ namespace pfadfinder
             if (static_cast<std::size_t>(len) < buffer_size - 1)
                 return concat_c_strings({ std::string_view{ buffer.get(), static_cast<std::size_t>(len) } });
 
-            if (buffer_size >= (1U << 20))
+            if (buffer_size >= max_buffer_size)
                 return nullptr;
 
             buffer_size *= 2;
