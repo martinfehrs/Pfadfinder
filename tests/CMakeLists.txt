@@ -4,6 +4,7 @@ enable_testing()
 
 # Test-Executable erstellen
 add_executable(test_pfadfinder)
+enable_compiler_warnings(test_pfadfinder)
 
 if(PFADFINDER_ENABLE_ASAN)
     if(MSVC)
