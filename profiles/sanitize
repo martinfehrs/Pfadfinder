@@ -1,0 +1,9 @@
+[conf]
+tools.info.package_id:confs=["tools.build:cxxflags", "tools.build:exelinkflags"]
+{% if detect_api.detect_os() == "Windows" %}
+tools.build:cxxflags=["/fsanitize=address"]
+tools.build:exelinkflags=["/fsanitize=address"]
+{% else %}
+tools.build:cxxflags=["-fsanitize=address"]
+tools.build:exelinkflags=["-fsanitize=address"]
+{% endif %}
