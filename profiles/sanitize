@@ -1,0 +1,4 @@
+[conf]
+tools.info.package_id:confs=["tools.build:cxxflags", "tools.build:exelinkflags"]
+tools.build:cxxflags=["-fsanitize=address"]
+tools.build:exelinkflags=["-fsanitize=address"]

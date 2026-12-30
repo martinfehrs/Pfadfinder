@@ -6,6 +6,8 @@ project(Pfadfinder
     LANGUAGES CXX
 )
 
+option(PFADFINDER_ENABLE_ASAN "AddressSanitizer für Bibliothek und Catch2-Tests aktivieren" OFF)
+
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # ============================================================================
@@ -20,6 +22,16 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Statische Bibliothek mit Modul-Dateisatz erstellen
 add_library(pfadfinder STATIC)
+
+if(PFADFINDER_ENABLE_ASAN)
+    if(MSVC)
+        target_compile_options(pfadfinder PRIVATE /fsanitize=address)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(pfadfinder PRIVATE -fsanitize=address)
+    else()
+        message(FATAL_ERROR "AddressSanitizer wird von diesem Compiler nicht unterstützt.")
+    endif()
+endif()
 
 # Moduldateien in FILE_SET CXX_MODULES
 target_sources(pfadfinder PUBLIC

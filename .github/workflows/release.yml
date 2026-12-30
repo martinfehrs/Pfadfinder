@@ -131,14 +131,29 @@ jobs:
       with:
         cache_packages: true
 
+    - name: Clang-ASan-Laufzeit in den PATH aufnehmen (Windows)
+      if: runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        $resource_dir = (& clang++ --print-resource-dir | Out-String).Trim()
+        $asan_runtime_dir = Join-Path (Join-Path $resource_dir "lib") "windows"
+        $asan_dll = Join-Path $asan_runtime_dir "clang_rt.asan_dynamic-x86_64.dll"
+        if (-not (Test-Path -Path $asan_dll -PathType Leaf)) {
+          throw "Clang-ASan-Laufzeit nicht gefunden: $asan_dll"
+        }
+        Add-Content -Path $env:GITHUB_PATH -Value $asan_runtime_dir
+
     # Das Default-Profil (Build-Kontext) legt conan_provider.cmake selbst an
     - name: Configure CMake
       run: cmake --preset=conan-tidy -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++
 
     - name: Build (generates module files for clang-tidy)
       run: |
-        cmake --build --preset=conan-tidy
+        cmake --build --preset=conan-tidy &&
         cmake --build --preset=conan-tidy --target filter_comments
+
+    - name: Test AddressSanitizer
+      run: ctest --preset=conan-tidy -V
 
     - name: Run clang-tidy
       shell: bash
