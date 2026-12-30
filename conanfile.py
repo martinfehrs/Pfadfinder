@@ -11,7 +11,7 @@ class PfadfinderConan(ConanFile):
     default_options = {"docs": False}
 
     def requirements(self):
-        self.requires("catch2/3.6.0")
+        self.requires("catch2/3.16.1")
         # Header-only: liefert gsl::index, gsl::at, gsl::narrow u.a. für die
         # Bounds-Konvention (Größen size_t, Indizes gsl::index, Zugriffe gsl::at).
         self.requires("ms-gsl/5.0.1")
