@@ -74,15 +74,12 @@ jobs:
       run: ctest --preset=conan-release -V
 
     - name: Configure AddressSanitizer
-      shell: bash
-      run: unset LD_LIBRARY_PATH && cmake --preset=conan-sanitize
+      run: cmake --preset=conan-sanitize
 
     - name: Build AddressSanitizer
-      shell: bash
-      run: unset LD_LIBRARY_PATH && cmake --build --preset=conan-sanitize
+      run: cmake --build --preset=conan-sanitize
 
     - name: Test AddressSanitizer
-      shell: bash
       run: ctest --preset=conan-sanitize -V
 
     - name: Install
