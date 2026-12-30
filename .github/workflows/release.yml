@@ -73,15 +73,6 @@ jobs:
     - name: Test
       run: ctest --preset=conan-release -V
 
-    - name: Configure AddressSanitizer
-      run: cmake --preset=conan-sanitize
-
-    - name: Build AddressSanitizer
-      run: cmake --build --preset=conan-sanitize
-
-    - name: Test AddressSanitizer
-      run: ctest --preset=conan-sanitize -V
-
     - name: Install
       run: cmake --install ${{ steps.strings.outputs.build-output-dir }} --prefix install --config Release
 
@@ -148,6 +139,9 @@ jobs:
       run: |
         cmake --build --preset=conan-tidy
         cmake --build --preset=conan-tidy --target filter_comments
+
+    - name: Test AddressSanitizer
+      run: ctest --preset=conan-tidy -V
 
     - name: Run clang-tidy
       shell: bash

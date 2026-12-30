@@ -13,6 +13,7 @@
             "binaryDir": "${sourceDir}/build",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
+                "PFADFINDER_ENABLE_ASAN": "OFF",
                 "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
                 "CMAKE_PROJECT_TOP_LEVEL_INCLUDES": "${sourceDir}/cmake/conan_provider.cmake;${sourceDir}/cmake/darwin_llvm.cmake",
                 "CONAN_HOST_PROFILE": "${sourceDir}/profiles/build",
@@ -38,7 +39,8 @@
             "displayName": "clang-tidy-Variante (eigenes Profil, ohne Doxygen)",
             "inherits": "base",
             "cacheVariables": {
-                "CONAN_HOST_PROFILE": "${sourceDir}/profiles/clang-tidy",
+                "PFADFINDER_ENABLE_ASAN": "ON",
+                "CONAN_HOST_PROFILE": "${sourceDir}/profiles/clang-tidy;${sourceDir}/profiles/sanitize",
                 "CONAN_INSTALL_ARGS": "--build=missing;-s:b;compiler.cppstd=20;-o=docs=False"
             }
         },
@@ -49,16 +51,6 @@
             "binaryDir": "${sourceDir}/build-debug",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug"
-            }
-        },
-        {
-            "name": "conan-sanitize",
-            "displayName": "Debug-Build mit AddressSanitizer für die Catch2-Tests",
-            "inherits": "conan-debug",
-            "binaryDir": "${sourceDir}/build-debug/sanitize",
-            "cacheVariables": {
-                "PFADFINDER_ENABLE_ASAN": "ON",
-                "CONAN_HOST_PROFILE": "${sourceDir}/profiles/build;${sourceDir}/profiles/sanitize"
             }
         }
     ],
@@ -78,10 +70,6 @@
         {
             "name": "conan-debug",
             "configurePreset": "conan-debug"
-        },
-        {
-            "name": "conan-sanitize",
-            "configurePreset": "conan-sanitize"
         }
     ],
     "testPresets": [
@@ -94,8 +82,8 @@
             "configurePreset": "conan-debug"
         },
         {
-            "name": "conan-sanitize",
-            "configurePreset": "conan-sanitize",
+            "name": "conan-tidy",
+            "configurePreset": "conan-tidy",
             "filter": {
                 "exclude": {
                     "name": "^install_test$"
