@@ -5,6 +5,17 @@ enable_testing()
 # Test-Executable erstellen
 add_executable(test_pfadfinder)
 
+if(PFADFINDER_ENABLE_ASAN)
+    if(MSVC)
+        target_compile_options(test_pfadfinder PRIVATE /fsanitize=address)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(test_pfadfinder PRIVATE -fsanitize=address)
+        target_link_options(test_pfadfinder PRIVATE -fsanitize=address)
+    else()
+        message(FATAL_ERROR "AddressSanitizer wird von diesem Compiler nicht unterstützt.")
+    endif()
+endif()
+
 target_sources(test_pfadfinder
     PRIVATE
         FILE_SET CXX_MODULES

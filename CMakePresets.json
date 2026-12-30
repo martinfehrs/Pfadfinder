@@ -50,6 +50,15 @@
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug"
             }
+        },
+        {
+            "name": "conan-sanitize",
+            "displayName": "Debug-Build mit AddressSanitizer für die Catch2-Tests",
+            "inherits": "conan-debug",
+            "binaryDir": "${sourceDir}/build-debug/sanitize",
+            "cacheVariables": {
+                "PFADFINDER_ENABLE_ASAN": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -68,6 +77,10 @@
         {
             "name": "conan-debug",
             "configurePreset": "conan-debug"
+        },
+        {
+            "name": "conan-sanitize",
+            "configurePreset": "conan-sanitize"
         }
     ],
     "testPresets": [
@@ -78,6 +91,15 @@
         {
             "name": "conan-debug",
             "configurePreset": "conan-debug"
+        },
+        {
+            "name": "conan-sanitize",
+            "configurePreset": "conan-sanitize",
+            "filter": {
+                "exclude": {
+                    "name": "^install_test$"
+                }
+            }
         }
     ]
 }
