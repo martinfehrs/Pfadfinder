@@ -4,6 +4,8 @@ enable_testing()
 
 # Test-Executable erstellen
 add_executable(test_pfadfinder)
+enable_compiler_warnings(test_pfadfinder)
+target_compile_definitions(test_pfadfinder PRIVATE CATCH_CONFIG_NO_COUNTER)
 
 if(PFADFINDER_ENABLE_ASAN)
     if(MSVC)

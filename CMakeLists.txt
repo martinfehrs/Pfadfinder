@@ -20,8 +20,19 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+function(enable_compiler_warnings target)
+    if(MSVC)
+        target_compile_options(${target} PRIVATE /W4)
+    elseif(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
+        target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    else()
+        message(FATAL_ERROR "Warnstufen werden von diesem Compiler nicht unterstützt.")
+    endif()
+endfunction()
+
 # Statische Bibliothek mit Modul-Dateisatz erstellen
 add_library(pfadfinder STATIC)
+enable_compiler_warnings(pfadfinder)
 
 if(PFADFINDER_ENABLE_ASAN)
     if(MSVC)
@@ -128,6 +139,7 @@ find_package(Doxygen 1.17 QUIET)
 # Kleines C++-Programm zum Entfernen von Kommentaren aus Quelldateien erstellen
 # (unabhängig von Doxygen, damit clang-tidy es prüfen kann)
 add_executable(filter_comments EXCLUDE_FROM_ALL docs/filter_comments.cpp)
+enable_compiler_warnings(filter_comments)
 target_compile_features(filter_comments PRIVATE cxx_std_23)
 
 if(DOXYGEN_FOUND)
