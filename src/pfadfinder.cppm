@@ -915,9 +915,6 @@ namespace pfadfinder
         mutable std::string app_name;
 
         /** @brief Plattformspezifische Implementierung für Pfadermittlung. */
-#if __has_cpp_attribute(no_unique_address)
-        [[no_unique_address]]
-#endif
         system_environment system_env;
 
         // Zwischenspeicher für die berechneten Pfade (verzögerte Initialisierung)
